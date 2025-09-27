@@ -1,142 +1,235 @@
----
-description: Phase 2 - Core Game Logic Rules for Cursor Tag Game
-globs: ["src/server/socket/gameManager.ts", "src/server/socket/playerManager.ts", "src/lib/gameLogic.ts", "src/components/Game/CursorRenderer.tsx", "src/hooks/useGameState.ts", "src/components/Lobby/**/*", "src/lib/antiCheat.ts", "src/server/utils/**/*"]
-alwaysApply: false
----
-
 # Phase 2: Core Game Logic - Cursor Rules
 
 ## 🎯 PHASE 2 OBJECTIVE
-Implement core game mechanics: player management, tag detection, basic anti-spam, and lobby system. NO power-ups, NO complex animations, NO advanced anti-cheat.
+Implement core game mechanics: player management, tag detection, and basic anti-spam measures. 
+**IMPORTANT**: We already have advanced performance monitoring, player data persistence, and enhanced UI from Phase 1. DO NOT break these existing features.
+
+## 🚨 EXISTING FEATURES TO PRESERVE
+- **Performance Monitoring**: `usePerformance.ts` with session-only metrics
+- **Enhanced Lobby**: Advanced UI with real-time stats and session data
+- **Session Management**: Game timer and session data tracking (no persistence)
+- **Memory Monitoring**: Real-time memory usage tracking
 
 ## ✅ ALLOWED ACTIVITIES
 - Implement player join/leave mechanics
-- Add tag detection and validation (20px radius)
+- Add tag detection (20px radius around cursor)
+- Implement click cooldown (500ms after being tagged)
+- Create "it" player assignment (new players become "it")
+- Add AFK detection (30-second timeout)
+- Implement basic anti-spam measures
 - Create lobby system with player list
-- Implement "it" player assignment (new players become "it")
-- Add click cooldown system (500ms)
-- Implement AFK detection (30-second timeout)
-- Create basic anti-spam measures
 - Add game state management
-- Implement player lifecycle management
-- Add input validation
-- Create basic UI components (Button, LoadingSpinner)
-- Add game instructions
+- Implement player statistics tracking
+- Add connection quality monitoring
 
 ## ❌ FORBIDDEN ACTIVITIES
-- Implement power-ups or special effects
+- Implement power-up systems
 - Add complex animations or visual effects
 - Create advanced anti-cheat algorithms
-- Implement audio or sound effects
-- Add responsive design beyond basic layout
-- Create complex UI animations
-- Implement power-up inventory systems
-- Add visual feedback beyond basic cursor changes
+- Add audio or sound effects
+- Implement complex user management
+- Add mobile-specific features
+- Create complex social features
+- Implement data persistence beyond session
 
 ## 📁 REQUIRED FILES TO CREATE
 1. `src/server/socket/gameManager.ts` - Game state management
-2. `src/server/socket/playerManager.ts` - Player lifecycle management
+2. `src/server/socket/playerManager.ts` - Player lifecycle management  
 3. `src/lib/gameLogic.ts` - Core game mechanics
-4. `src/components/Game/CursorRenderer.tsx` - Cursor rendering logic
+4. `src/components/Game/CursorRenderer.tsx` - Enhanced cursor rendering
 5. `src/hooks/useGameState.ts` - Game state management hook
-6. `src/components/Lobby/LobbyScreen.tsx` - Lobby interface
-7. `src/components/Lobby/PlayerList.tsx` - Player list component
-8. `src/components/Lobby/GameInstructions.tsx` - Game instructions
-9. `src/components/UI/Button.tsx` - Reusable button component
-10. `src/components/UI/LoadingSpinner.tsx` - Loading component
-11. `src/lib/antiCheat.ts` - Basic anti-cheat foundation
-12. `src/server/utils/validation.ts` - Input validation
-13. `src/server/utils/helpers.ts` - Server utilities
+6. `src/lib/antiCheat.ts` - Basic anti-cheat foundation
+7. `src/server/utils/validation.ts` - Input validation
+8. `src/server/utils/helpers.ts` - Server utilities
+
+## 🚫 FILES NOT TO CREATE (Already Exist)
+- ❌ `src/components/Lobby/LobbyScreen.tsx` - Already integrated in GameContainer
+- ❌ `src/components/Lobby/PlayerList.tsx` - Already in GameContainer
+- ❌ `src/components/Lobby/GameInstructions.tsx` - Already in GameContainer
+- ❌ `src/components/ui/Button.tsx` - Using Tailwind classes
+- ❌ `src/components/ui/LoadingSpinner.tsx` - Not needed for Phase 2
 
 ## 🎮 CORE FUNCTIONALITY
-- **Player Management**: Handle player joins, leaves, and reconnections
-- **Tag Mechanics**: Detect clicks within 20px radius of other cursors
-- **Game States**: Manage waiting, playing, and paused states
-- **AFK Detection**: Remove inactive players after 30 seconds
-- **Click Cooldown**: Prevent rapid clicking with 500ms cooldown
-- **Lobby System**: Show connected players and game status
-- **Basic Anti-Spam**: Prevent excessive clicking and movement
+
+### **Player Management**
+- **Join Game**: Players join with unique ID, random color, become "it"
+- **Leave Game**: Players removed, if "it" player leaves, transfer to random active player
+- **AFK Detection**: Inactive players removed after 30 seconds
+- **Connection Quality**: Monitor and display connection status
+
+### **Tag Mechanics**
+- **Tag Detection**: Click within 20px radius of another cursor
+- **Tag Transfer**: When tagged, the clicked player becomes new "it"
+- **Click Cooldown**: 500ms cooldown after being tagged
+- **New Player Rule**: New players automatically become "it"
+
+### **Game State Management**
+- **Game States**: WAITING (less than 3 players), PLAYING (3+ players)
+- **Player Roles**: Track who is "it" and who are regular players
+- **Game Continuity**: Game never gets stuck due to inactive players
+
+### **Basic Anti-Spam**
+- **Click Cooldown**: 500ms between tag attempts
+- **Rate Limiting**: Max 10 clicks per second
+- **Movement Validation**: Basic cursor movement validation
+- **Input Sanitization**: Validate all client inputs
 
 ## 🧪 SUCCESS CRITERIA
-- [ ] Players can join and leave the game
+- [ ] Players can join and leave game smoothly
 - [ ] Tag mechanics work correctly (20px radius)
-- [ ] New players automatically become "it"
+- [ ] AFK players are removed automatically (30s timeout)
 - [ ] Click cooldown prevents spam (500ms)
-- [ ] AFK players are removed after 30 seconds
-- [ ] Lobby shows connected players
+- [ ] New players become "it" automatically
 - [ ] Game works with 3+ players
+- [ ] Lobby shows player list and game status
 - [ ] Basic anti-spam measures are effective
+- [ ] Game state is consistent across all clients
 
 ## 🔧 TECHNICAL REQUIREMENTS
-- Implement server-side game state management
-- Use Map data structures for player management
-- Implement proper event handling for Socket.IO
-- Add input validation for all client inputs
-- Create reusable UI components
-- Follow TypeScript best practices
-- Implement proper error handling
 
-## 🎯 GAME MECHANICS TO IMPLEMENT
-- **Player Join**: Assign unique ID, random color, add to game
-- **Player Leave**: Remove from game, handle "it" player transfer
-- **Tag Detection**: Check if click is within 20px of another cursor
-- **Tag Transfer**: When tagged, new player becomes "it"
-- **Click Cooldown**: 500ms delay between tag attempts
-- **AFK Detection**: Monitor mouse movement, remove inactive players
-- **Game States**: Waiting (3+ players), Playing, Paused
+### **Game Logic**
+- Use 20px radius for tag detection
+- Implement 500ms click cooldown
+- 30-second AFK timeout
+- Minimum 3 players to start
+- Maximum 20 players per game
+
+### **Player Management**
+- Unique player IDs
+- Random color assignment
+- Position tracking
+- Activity monitoring
+- Connection quality assessment
+
+### **Anti-Cheat Basics**
+- Click rate limiting
+- Movement validation
+- Input sanitization
+- Basic behavioral monitoring
 
 ## 🚫 STRICT BOUNDARIES
 - **NO POWER-UPS**: Do not implement power-up systems
-- **NO COMPLEX ANIMATIONS**: Only basic cursor changes, no transformations
+- **NO COMPLEX ANIMATIONS**: Only basic cursor movement
 - **NO ADVANCED ANTI-CHEAT**: Only basic spam prevention
-- **NO AUDIO**: No sound effects or audio feedback
-- **NO RESPONSIVE DESIGN**: Focus on core functionality
-- **NO COMPLEX UI**: Basic components only
+- **NO AUDIO**: No sound effects or music
+- **NO MOBILE**: Desktop-only experience
+- **NO PERSISTENCE**: Session-only data
 
 ## 📋 DEVELOPMENT CHECKLIST
-- [ ] Implement player management system
-- [ ] Add tag detection logic (20px radius)
+- [ ] Implement game state management
+- [ ] Add player join/leave mechanics
+- [ ] Create tag detection system
+- [ ] Implement click cooldown
+- [ ] Add AFK detection
 - [ ] Create lobby interface
-- [ ] Implement click cooldown system
-- [ ] Add AFK detection and removal
-- [ ] Create game state management
-- [ ] Add input validation
+- [ ] Add basic anti-spam measures
 - [ ] Test with multiple players
-- [ ] Verify tag mechanics work correctly
-- [ ] Test AFK detection and removal
+- [ ] Validate game mechanics work correctly
 
-## 🎮 GAME RULES TO IMPLEMENT
-- **Minimum Players**: 3 players required to start game
-- **Maximum Players**: 20 players per game
-- **Tag Distance**: 20px radius around cursor
-- **Click Cooldown**: 500ms after being tagged
-- **AFK Timeout**: 30 seconds of inactivity
-- **New Player Rule**: New players automatically become "it"
-- **Tag Transfer**: Clicked player becomes new "it"
-
-## 🔄 PHASE 2 COMPLETION
+## 🎯 PHASE 2 COMPLETION
 Phase 2 is complete when:
 1. All required files are created and functional
-2. Player management system works correctly
-3. Tag mechanics function properly
-4. AFK detection and removal works
-5. Click cooldown prevents spam
-6. Lobby system shows players correctly
-7. Game works with 3+ players
-8. Basic anti-spam measures are effective
+2. Tag mechanics work correctly
+3. Player management is smooth
+4. AFK detection works
+5. Basic anti-spam is effective
+6. Game works with 3+ players
+7. Lobby system is functional
+8. No power-ups or advanced features are implemented
 
-## 🎯 NEXT PHASE PREPARATION
+## 🔄 NEXT PHASE PREPARATION
 After Phase 2 completion, you may proceed to Phase 3: Visual Polish, which will implement:
 - Cursor animations and effects
 - Power-up system
-- Visual feedback systems
+- Visual feedback
 - Responsive design
 - Audio feedback
 
 ## ⚠️ CRITICAL REMINDERS
-- **FOCUS ON CORE LOGIC**: Implement game mechanics, not visual effects
-- **TEST THOROUGHLY**: Ensure tag mechanics work with multiple players
-- **VALIDATE INPUTS**: Add proper validation for all client inputs
-- **HANDLE EDGE CASES**: Test player disconnections and reconnections
-- **MAINTAIN PERFORMANCE**: Keep game running smoothly with multiple players
-- **FOLLOW STRUCTURE**: Use the exact file structure defined in IMPLEMENTATION_PLAN.md
+- **PRESERVE EXISTING FEATURES**: Do NOT break performance monitoring, player data persistence, or enhanced UI
+- **STAY IN SCOPE**: Only implement core game mechanics
+- **NO FEATURE CREEP**: Do not add features beyond Phase 2 requirements
+- **TEST THOROUGHLY**: Ensure all game mechanics work correctly
+- **FOLLOW STRUCTURE**: Use the exact file structure defined
+- **TYPE SAFETY**: Use TypeScript for all new files
+- **CLEAN CODE**: Write clean, readable, and maintainable code
+
+## 🚨 CRITICAL WARNING - EXISTING FEATURES TO PRESERVE
+**DO NOT BREAK THESE EXISTING FEATURES:**
+- `usePerformance.ts` - Session-only performance monitoring
+- `GameContainer.tsx` - Enhanced lobby with real-time stats
+- Session data tracking (no persistence)
+- FPS/Ping monitoring and display
+- Game timer and session management
+- Memory usage monitoring
+
+## 🎮 GAME MECHANICS SPECIFICATIONS
+
+### **Tag Detection Algorithm**
+```typescript
+const isWithinTagRange = (clicker: Player, target: Player): boolean => {
+  const distance = Math.sqrt(
+    Math.pow(clicker.position.x - target.position.x, 2) +
+    Math.pow(clicker.position.y - target.position.y, 2)
+  );
+  return distance <= 20; // 20px radius
+};
+```
+
+### **Click Cooldown Logic**
+```typescript
+const canClick = (player: Player): boolean => {
+  const now = Date.now();
+  return now - player.lastClickTime >= 500; // 500ms cooldown
+};
+```
+
+### **AFK Detection Logic**
+```typescript
+const isAFK = (player: Player): boolean => {
+  const now = Date.now();
+  return now - player.lastActivity >= 30000; // 30 seconds
+};
+```
+
+### **New Player "It" Assignment**
+```typescript
+const assignNewPlayerAsIt = (newPlayer: Player, gameState: GameState): void => {
+  // Remove "it" status from current "it" player
+  if (gameState.itPlayerId) {
+    const currentIt = gameState.players.get(gameState.itPlayerId);
+    if (currentIt) {
+      currentIt.isIt = false;
+    }
+  }
+  
+  // Make new player "it"
+  newPlayer.isIt = true;
+  gameState.itPlayerId = newPlayer.id;
+};
+```
+
+## 🔍 TESTING REQUIREMENTS
+
+### **Multi-Player Testing**
+- Test with 3+ players
+- Verify tag mechanics work
+- Check AFK detection
+- Validate click cooldown
+- Test player join/leave scenarios
+
+### **Edge Case Testing**
+- Test when "it" player leaves
+- Test when all players are AFK
+- Test rapid clicking scenarios
+- Test connection drops
+- Test game state consistency
+
+### **Performance Testing**
+- Test with maximum players (20)
+- Monitor memory usage
+- Check network performance
+- Validate anti-spam effectiveness
+- Test concurrent games
+
+**Remember: Phase 2 focuses on core game mechanics. Keep it simple, functional, and well-tested!**

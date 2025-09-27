@@ -1,19 +1,9 @@
 /**
- * Custom hook for performance monitoring (FPS, ping, and game metrics)
+ * Custom hook for performance monitoring (FPS, ping, and session metrics)
  * Phase 1: Basic cursor rendering and mouse tracking only
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { 
-  getPersistentPlayerId, 
-  getPlayerData, 
-  savePlayerData, 
-  initializePlayerData, 
-  updatePlayerStats,
-  getPlayerRank,
-  type PlayerData,
-  type PlayerStats 
-} from '@/lib/playerData';
 
 interface PerformanceMetrics {
   fps: number;
@@ -25,16 +15,6 @@ interface PerformanceMetrics {
   tagAccuracy: number;
   averageReactionTime: number;
   memoryUsage: number;
-  // Historical stats
-  totalGamesPlayed: number;
-  totalGameTime: number;
-  totalTagAttempts: number;
-  totalSuccessfulTags: number;
-  bestAccuracy: number;
-  bestReactionTime: number;
-  averageAccuracy: number;
-  longestGameTime: number;
-  playerRank: string;
 }
 
 export const usePerformance = () => {
@@ -47,17 +27,7 @@ export const usePerformance = () => {
     successfulTags: 0,
     tagAccuracy: 0,
     averageReactionTime: 0,
-    memoryUsage: 0,
-    // Historical stats
-    totalGamesPlayed: 0,
-    totalGameTime: 0,
-    totalTagAttempts: 0,
-    totalSuccessfulTags: 0,
-    bestAccuracy: 0,
-    bestReactionTime: 0,
-    averageAccuracy: 0,
-    longestGameTime: 0,
-    playerRank: 'Rookie'
+    memoryUsage: 0
   });
   const frameCountRef = useRef(0);
   const lastTimeRef = useRef(performance.now());
@@ -65,7 +35,6 @@ export const usePerformance = () => {
   const tagAttemptsRef = useRef(0);
   const successfulTagsRef = useRef(0);
   const reactionTimesRef = useRef<number[]>([]);
-  const playerDataRef = useRef<PlayerData | null>(null);
 
   // FPS calculation
   const updateFPS = useCallback(() => {
@@ -142,70 +111,6 @@ export const usePerformance = () => {
     }
   }, []);
 
-  // Load historical player data
-  const loadHistoricalData = useCallback(() => {
-    const playerId = getPersistentPlayerId();
-    let playerData = getPlayerData();
-    
-    if (!playerData || playerData.id !== playerId) {
-      playerData = initializePlayerData(playerId);
-    }
-    
-    playerDataRef.current = playerData;
-    
-    setMetrics(prev => ({
-      ...prev,
-      totalGamesPlayed: playerData.stats.totalGamesPlayed,
-      totalGameTime: playerData.stats.totalGameTime,
-      totalTagAttempts: playerData.stats.totalTagAttempts,
-      totalSuccessfulTags: playerData.stats.totalSuccessfulTags,
-      bestAccuracy: playerData.stats.bestAccuracy,
-      bestReactionTime: playerData.stats.bestReactionTime,
-      averageAccuracy: playerData.stats.averageAccuracy,
-      longestGameTime: playerData.stats.longestGameTime,
-      playerRank: getPlayerRank(playerData.stats.averageAccuracy)
-    }));
-  }, []);
-
-  // Save session data to historical stats
-  const saveSessionData = useCallback(() => {
-    if (!playerDataRef.current) return;
-    
-    const sessionStats = {
-      gameTime: metrics.gameTime,
-      tagAttempts: metrics.tagAttempts,
-      successfulTags: metrics.successfulTags,
-      averageReactionTime: metrics.averageReactionTime
-    };
-    
-    const updatedStats = updatePlayerStats(playerDataRef.current.stats, sessionStats);
-    const updatedPlayerData = {
-      ...playerDataRef.current,
-      stats: updatedStats
-    };
-    
-    savePlayerData(updatedPlayerData);
-    playerDataRef.current = updatedPlayerData;
-    
-    // Update metrics with new historical data
-    setMetrics(prev => ({
-      ...prev,
-      totalGamesPlayed: updatedStats.totalGamesPlayed,
-      totalGameTime: updatedStats.totalGameTime,
-      totalTagAttempts: updatedStats.totalTagAttempts,
-      totalSuccessfulTags: updatedStats.totalSuccessfulTags,
-      bestAccuracy: updatedStats.bestAccuracy,
-      bestReactionTime: updatedStats.bestReactionTime,
-      averageAccuracy: updatedStats.averageAccuracy,
-      longestGameTime: updatedStats.longestGameTime,
-      playerRank: getPlayerRank(updatedStats.averageAccuracy)
-    }));
-  }, [metrics.gameTime, metrics.tagAttempts, metrics.successfulTags, metrics.averageReactionTime]);
-
-  // Load historical data on mount
-  useEffect(() => {
-    loadHistoricalData();
-  }, [loadHistoricalData]);
 
   // Start FPS monitoring and game time updates
   useEffect(() => {
@@ -229,8 +134,6 @@ export const usePerformance = () => {
     updatePlayersOnline, 
     startGameTimer, 
     recordTagAttempt, 
-    recordSuccessfulTag,
-    saveSessionData,
-    loadHistoricalData
+    recordSuccessfulTag
   };
 };

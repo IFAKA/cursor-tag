@@ -29,8 +29,6 @@ export const GameContainer: React.FC = () => {
     startGameTimer,
     recordTagAttempt,
     recordSuccessfulTag,
-    saveSessionData,
-    loadHistoricalData,
   } = usePerformance();
 
   // Update players online count
@@ -45,14 +43,6 @@ export const GameContainer: React.FC = () => {
     }
   }, [hasStarted, startGameTimer]);
 
-  // Save session data when game ends (component unmounts or game stops)
-  useEffect(() => {
-    return () => {
-      if (hasStarted && metrics.gameTime > 0) {
-        saveSessionData();
-      }
-    };
-  }, [hasStarted, metrics.gameTime, saveSessionData]);
 
   // Debug logging - only when game has started
   useEffect(() => {
@@ -342,72 +332,6 @@ export const GameContainer: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* All Time Stats */}
-                  <div className="p-3 bg-gray-100 dark:bg-gray-700 rounded-lg">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center space-x-2">
-                        <svg
-                          className="w-4 h-4 text-gray-900 dark:text-white"
-                          fill="currentColor"
-                          viewBox="0 0 20 20"
-                        >
-                          <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <span className="text-sm font-medium text-gray-900 dark:text-white">
-                          All Time Stats
-                        </span>
-                      </div>
-                      <div className="px-2 py-1 bg-gradient-to-r from-yellow-400 to-orange-500 text-white text-xs font-bold rounded-full">
-                        {metrics.playerRank}
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div className="flex justify-between">
-                          <span className="text-gray-600 dark:text-gray-400">
-                            Games:
-                          </span>
-                          <span className="font-bold text-blue-600 dark:text-blue-400">
-                            {metrics.totalGamesPlayed}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-600 dark:text-gray-400">
-                            Total Time:
-                          </span>
-                          <span className="font-bold text-purple-600 dark:text-purple-400">
-                            {Math.floor(metrics.totalGameTime / 60)}m
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-600 dark:text-gray-400">
-                            Total Tags:
-                          </span>
-                          <span className="font-bold text-green-600 dark:text-green-400">
-                            {metrics.totalSuccessfulTags}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-600 dark:text-gray-400">
-                            Best Accuracy:
-                          </span>
-                          <span className="font-bold text-cyan-600 dark:text-cyan-400">
-                            {metrics.bestAccuracy.toFixed(1)}%
-                          </span>
-                        </div>
-                      </div>
-                      {metrics.bestReactionTime > 0 && (
-                        <div className="flex justify-between text-xs">
-                          <span className="text-gray-600 dark:text-gray-400">
-                            Best Reaction:
-                          </span>
-                          <span className="font-bold text-pink-600 dark:text-pink-400">
-                            {metrics.bestReactionTime}ms
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
                 </div>
               </div>
 

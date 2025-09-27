@@ -9,7 +9,6 @@ import { SocketEvents } from '@/types/socket';
 import { Player } from '@/types/player';
 import { GameState } from '@/types/game';
 import socketClient from '@/lib/socket';
-import { getPersistentPlayerId } from '@/lib/playerData';
 
 export const useSocket = () => {
   const [socket, setSocket] = useState<Socket<SocketEvents, SocketEvents> | null>(null);
@@ -26,10 +25,8 @@ export const useSocket = () => {
     // Set up event listeners
     socketInstance.on('connect', () => {
       setIsConnected(true);
-      // Get persistent player ID from localStorage
-      const persistentPlayerId = getPersistentPlayerId();
-      setSelfId(persistentPlayerId);
-      console.log('Connected to server with ID:', persistentPlayerId);
+      setSelfId(socketInstance.id || null);
+      console.log('Connected to server with ID:', socketInstance.id);
       
       // Don't join the game immediately - wait for user to click "Start Game"
     });
@@ -62,7 +59,7 @@ export const useSocket = () => {
   const joinGame = useCallback(() => {
     if (socket && isConnected) {
       console.log('Joining game...');
-      socket.emit('player:join');
+      socket.emit('player:join', {});
     }
   }, [socket, isConnected]);
 
