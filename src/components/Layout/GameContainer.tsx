@@ -2,7 +2,8 @@
 
 /**
  * GameContainer component for the main game layout
- * Phase 1: Basic cursor rendering and mouse tracking only
+ * Phase 2: Core game logic, player management, and tag mechanics
+ * PRESERVES original Phase 1 UI/UX design
  */
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
@@ -12,12 +13,11 @@ import { useMousePosition } from "@/hooks/useMousePosition";
 import { usePerformance } from "@/hooks/usePerformance";
 
 export const GameContainer: React.FC = () => {
-  const { players, emitPlayerMove, isConnected, selfId, joinGame } =
-    useSocket();
-  const [canvasRef, setCanvasRef] = useState<
-    React.RefObject<HTMLCanvasElement>
-  >(React.createRef());
+  const { players, emitPlayerMove, isConnected, selfId, joinGame, emitPlayerClick } = useSocket();
+  const [canvasRef, setCanvasRef] = useState<React.RefObject<HTMLCanvasElement>>(React.createRef());
   const [hasStarted, setHasStarted] = useState(false);
+  const [afkWarning, setAfkWarning] = useState(false);
+  const [afkCountdown, setAfkCountdown] = useState(0);
 
   // Only track mouse position after joining the game
   const shouldTrackMouse = hasStarted;
@@ -43,7 +43,6 @@ export const GameContainer: React.FC = () => {
     }
   }, [hasStarted, startGameTimer]);
 
-
   // Debug logging - only when game has started
   useEffect(() => {
     if (hasStarted) {
@@ -66,13 +65,47 @@ export const GameContainer: React.FC = () => {
   useEffect(() => {
     if (hasStarted && isConnected && mousePosition) {
       emitPlayerMove(mousePosition);
+      // Reset AFK warning when mouse moves
+      setAfkWarning(false);
+      setAfkCountdown(0);
     }
   }, [hasStarted, mousePosition, emitPlayerMove, isConnected]);
 
+  // AFK detection
+  useEffect(() => {
+    if (!hasStarted) return;
+
+    const afkTimer = setInterval(() => {
+      setAfkCountdown(prev => {
+        if (prev >= 5) { // 5 seconds warning (at 5s, show warning for remaining 5s)
+          setAfkWarning(true);
+        }
+        if (prev >= 10) { // 10 seconds timeout
+          setHasStarted(false); // Return to lobby
+          setAfkWarning(false);
+          setAfkCountdown(0);
+          return 0;
+        }
+        return prev + 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(afkTimer);
+  }, [hasStarted]);
+
   const handleStartGame = () => {
     console.log("Starting game...");
-    joinGame(); // Join the game first
+    joinGame({ 
+      name: `Player ${Math.random().toString(36).substr(2, 9)}`, 
+      deviceFingerprint: 'default-fingerprint' 
+    }); // Join the game first
     setHasStarted(true);
+  };
+
+  const handlePlayerClick = (targetPosition: { x: number; y: number }) => {
+    if (emitPlayerClick) {
+      emitPlayerClick(targetPosition);
+    }
   };
 
   return (
@@ -107,9 +140,21 @@ export const GameContainer: React.FC = () => {
               hasJoinedGame={hasStarted}
               isConnected={isConnected}
               onCanvasRef={setCanvasRef}
+              onPlayerClick={handlePlayerClick}
             />
           </div>
         </div>
+
+        {/* AFK Warning with Quick Fade Animation */}
+        {afkWarning && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 animate-fade-in">
+            <div className="bg-red-600 text-white p-6 rounded-lg shadow-2xl text-center">
+              <h2 className="text-xl font-bold mb-2">⚠️ AFK Warning</h2>
+              <p className="mb-4">You will be removed in {10 - afkCountdown} seconds</p>
+              <p className="text-sm">Move your mouse to stay in the game!</p>
+            </div>
+          </div>
+        )}
 
         {/* Floating Modal - Centered */}
         {!hasStarted && (
@@ -145,7 +190,7 @@ export const GameContainer: React.FC = () => {
                       <div>• Move your cursor to navigate</div>
                       <div>• Click on other players to tag them</div>
                       <div>• Tag distance: 20px radius</div>
-                      <div>• New players become "it"</div>
+                      <div>• 3+ players needed to start</div>
                     </div>
                   </div>
 

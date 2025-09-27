@@ -1,97 +1,112 @@
-# Cursor Tag Game - Phase 1
+# Cursor Tag Game
 
-A real-time multiplayer tag game where players are represented by their cursors. This is Phase 1 of the development, focusing on basic setup, WebSocket connection, and cursor rendering.
+A real-time multiplayer tag game where players are represented by their cursors. Built with Next.js 14+, Socket.IO, TypeScript, and Tailwind CSS.
 
-## 🎯 Phase 1 Features
+## 🎮 Game Overview
 
-- **WebSocket Connection**: Real-time communication between client and server
-- **Mouse Tracking**: Track mouse position and broadcast to all connected clients
-- **Cursor Rendering**: Render all player cursors on HTML5 Canvas
-- **Real-time Updates**: Cursors move in real-time across all connected clients
-- **Basic Styling**: Clean, simple cursor appearance with Tailwind CSS
+Players control cursors in a real-time multiplayer environment where the objective is to tag other players. The game features:
+- Real-time cursor movement tracking
+- Multiplayer synchronization via WebSocket
+- Session-based performance monitoring
+- Clean, responsive UI
 
-## 🚀 Getting Started
+## 🚀 Quick Start
 
 ### Prerequisites
-
 - Node.js 18+ 
 - npm or yarn
 
-### Installation
+### Installation & Setup
 
-1. Install dependencies:
+1. **Clone and install dependencies:**
 ```bash
+git clone <repository-url>
+cd cursor-tag
 npm install
 ```
 
-2. Start the development server:
+2. **Start the development server:**
 ```bash
 npm run dev
 ```
 
-3. Open multiple browser tabs to `http://localhost:3000` to test real-time cursor updates
+3. **Open your browser:**
+Navigate to [http://localhost:3000](http://localhost:3000)
 
-## 🧪 Testing Phase 1
-
-1. **WebSocket Connection**: 
-   - Open the browser console to see connection status
-   - Green indicator shows "Connected" when WebSocket is active
-
-2. **Mouse Tracking**:
-   - Move your mouse around the game area
-   - Your cursor should appear as a colored circle
-
-3. **Real-time Updates**:
-   - Open multiple browser tabs/windows
-   - Move mouse in one tab - cursor should appear in all other tabs
-   - Each tab gets a different colored cursor
-
-4. **Player Count**:
-   - Top-right corner shows current player count
-   - Should update when new tabs are opened/closed
-
-## 📁 Project Structure
+## 🏗️ Project Structure
 
 ```
-src/
-├── app/                    # Next.js App Router
-│   ├── layout.tsx         # Root layout
-│   ├── page.tsx           # Main game page
-│   ├── globals.css        # Global styles
-│   └── api/socket/        # Socket API routes
-├── components/
-│   ├── Game/
-│   │   └── GameCanvas.tsx # Canvas rendering component
-│   └── Layout/
-│       └── GameContainer.tsx # Main game container
-├── hooks/
-│   ├── useSocket.ts       # Socket connection hook
-│   └── useMousePosition.ts # Mouse tracking hook
-├── lib/
-│   └── socket.ts          # Socket.IO client setup
-├── server/socket/
-│   └── server.ts          # Socket.IO server setup
-└── types/
-    ├── game.ts            # Game state types
-    ├── player.ts          # Player types
-    └── socket.ts          # Socket event types
+cursor-tag/
+├── src/
+│   ├── app/                    # Next.js App Router
+│   │   ├── layout.tsx         # Root layout
+│   │   ├── page.tsx           # Main game page
+│   │   ├── globals.css        # Global styles
+│   │   └── api/socket/        # Socket.IO API routes
+│   ├── components/
+│   │   ├── Game/
+│   │   │   └── GameCanvas.tsx # Canvas rendering component
+│   │   └── Layout/
+│   │       └── GameContainer.tsx # Main game container
+│   ├── hooks/
+│   │   ├── useSocket.ts       # Socket.IO connection hook
+│   │   ├── useMousePosition.ts # Mouse tracking hook
+│   │   └── usePerformance.ts  # Performance monitoring hook
+│   ├── lib/
+│   │   ├── socket.ts          # Socket.IO client setup
+│   │   └── utils.ts           # Utility functions
+│   ├── server/socket/
+│   │   └── server.ts           # Socket.IO server setup
+│   └── types/                # TypeScript type definitions
+├── server.js                 # Custom Node.js server
+├── package.json
+├── next.config.js
+├── tailwind.config.js
+├── tsconfig.json
+└── README.md
 ```
+
+## 🎯 Current Status
+
+### ✅ Phase 1: Basic Setup (COMPLETED)
+- WebSocket connection established
+- Real-time cursor rendering working
+- Lobby system with floating modal
+- Mouse tracking only after joining game
+- Performance monitoring (FPS/Ping)
+- Clean console logging
+- Fixed-size game canvas (1200x800px)
+- **BONUS**: Advanced performance monitoring (session-only)
+- **BONUS**: Enhanced lobby UI with real-time stats
+- **BONUS**: Session data tracking (no persistence)
+- **BONUS**: Memory usage monitoring
+
+### 🎯 Phase 2: Core Game Logic (READY TO START)
+- Implement player join/leave mechanics
+- Add tag detection (20px radius)
+- Create click cooldown (500ms)
+- Add AFK detection (30s timeout)
+- Implement basic anti-spam measures
+- **PRESERVE**: Existing performance monitoring (session-only)
+- **PRESERVE**: Enhanced lobby UI with real-time stats
+
+## 🔧 Technical Stack
+
+- **Frontend**: Next.js 14+ with App Router, React 18+, TypeScript
+- **Backend**: Next.js API routes with Socket.IO server
+- **Styling**: Tailwind CSS + shadcn/ui components
+- **Real-time**: Socket.IO client and server
+- **Canvas**: HTML5 Canvas API
+- **Hosting**: Vercel (full-stack deployment)
+- **Database**: None (in-memory only)
 
 ## 🎮 How It Works
 
-1. **Client Connection**: When a player opens the game, they automatically connect to the WebSocket server
-2. **Mouse Tracking**: The client tracks mouse movement and sends position updates to the server
-3. **Server Broadcasting**: The server receives position updates and broadcasts them to all connected clients
-4. **Canvas Rendering**: Each client renders all player cursors on an HTML5 Canvas
-5. **Real-time Sync**: All clients see the same cursor positions in real-time
-
-## 🔧 Technical Details
-
-- **Framework**: Next.js 14+ with App Router
-- **Real-time**: Socket.IO for WebSocket communication
-- **Rendering**: HTML5 Canvas for cursor rendering
-- **Styling**: Tailwind CSS for responsive design
-- **TypeScript**: Full type safety throughout the application
+1. **Connection**: Players connect via WebSocket to the server
+2. **Mouse Tracking**: Client tracks mouse movement and sends updates
+3. **Server Broadcasting**: Server receives and broadcasts to all clients
+4. **Canvas Rendering**: Each client renders all player cursors
+5. **Real-time Sync**: All players see synchronized cursor movement
 
 ## 🚫 Phase 1 Limitations
 
@@ -104,14 +119,31 @@ This is Phase 1 only. The following features are **NOT** implemented:
 - No lobby systems or game states
 - No audio or sound effects
 
-## 🔄 Next Steps
+## 🔄 Development Phases
 
-After Phase 1 completion, Phase 2 will implement:
-- Player management system
-- Tag mechanics
-- Basic anti-spam measures
-- Lobby system
-- AFK detection
+This project follows a strict 4-phase development approach:
+
+### Phase 1: Basic Setup ✅ COMPLETED
+- **Goal**: Project foundation, WebSocket connection, basic cursor rendering
+- **Duration**: 2 days
+- **Focus**: NO game logic, NO anti-cheat, NO power-ups
+- **Key Files**: Socket setup, canvas rendering, mouse tracking
+
+### Phase 2: Core Game Logic 🎯 CURRENT PHASE
+- **Goal**: Player management, tag mechanics, basic anti-spam
+- **Duration**: 3 days
+- **Focus**: Game mechanics, AFK detection, tag detection
+- **Key Files**: Game manager, player manager, tag detection
+
+### Phase 3: Visual Polish
+- **Goal**: Animations, power-ups, responsive design, audio
+- **Duration**: 3 days
+- **Focus**: Visual effects, power-up system, user experience
+
+### Phase 4: Testing & Refinement
+- **Goal**: Testing, performance optimization, final polish
+- **Duration**: 2 days
+- **Focus**: Quality assurance, production readiness
 
 ## 🐛 Troubleshooting
 
@@ -122,18 +154,25 @@ After Phase 1 completion, Phase 2 will implement:
 
 ### Cursor Not Appearing
 - Verify WebSocket connection is established (green indicator)
-- Check that mouse is moving within the game area
-- Ensure JavaScript is enabled in the browser
+- Check that mouse movement is being tracked
+- Ensure the game canvas is properly rendered
 
-### Performance Issues
-- Close unnecessary browser tabs
-- Check system resources (CPU, memory)
-- Ensure stable internet connection
+### Build Issues
+- Run `npm install` to ensure all dependencies are installed
+- Check TypeScript errors with `npm run build`
+- Verify all imports are correct
 
 ## 📝 Development Notes
 
-- Phase 1 focuses on basic setup and cursor rendering only
-- No game logic or advanced features should be implemented
-- All code follows TypeScript best practices
-- Components are optimized for performance
-- Socket.IO events are properly typed
+- **Architecture**: No database, in-memory only, session-based data
+- **Performance**: 60fps rendering target, <100ms latency
+- **Security**: Basic input validation, no complex authentication
+- **Scalability**: 20 players per game, 100 total concurrent users
+
+## 🤝 Contributing
+
+This project follows strict phase-based development. Each phase has specific rules and boundaries that must be followed. See the `.cursor/rules/` directory for detailed development guidelines.
+
+## 📄 License
+
+MIT License - see LICENSE file for details.

@@ -1,6 +1,6 @@
 /**
  * Custom hook for Socket.IO connection management
- * Phase 1: Basic cursor rendering and mouse tracking only
+ * Phase 2: Core game logic, player management, and tag mechanics
  */
 
 import { useEffect, useState, useCallback } from 'react';
@@ -38,7 +38,17 @@ export const useSocket = () => {
     });
 
     socketInstance.on('game:state', (data) => {
-      setGameState(data);
+      // Convert GameStateData to GameState format
+      const fullGameState: GameState = {
+        id: 'main-game',
+        players: new Map(data.players.map(p => [p.id, p])),
+        itPlayerId: data.itPlayerId,
+        gameStatus: data.gameStatus,
+        powerUps: [],
+        gameStartTime: Date.now(),
+        lastActivity: Date.now(),
+      };
+      setGameState(fullGameState);
       setPlayers(data.players);
     });
 
@@ -50,16 +60,30 @@ export const useSocket = () => {
       console.log('Player left:', data.playerId);
     });
 
+    // Listen for poof animation events
+      socketInstance.on('game:player_poof', (data: { playerId: string; position: { x: number; y: number }; color: string }) => {
+        console.log('POOF animation event received:', data);
+        // Emit a custom event that GameCanvas can listen to
+        window.dispatchEvent(new CustomEvent('player-poof', { detail: data }));
+      });
+
+      // Handle miss feedback
+      socketInstance.on('game:miss', (data: { message: string; timestamp: number; clickPosition: { x: number; y: number } }) => {
+        console.log('Miss event received:', data);
+        // Emit a custom event for miss visual feedback
+        window.dispatchEvent(new CustomEvent('player-miss', { detail: data }));
+      });
+
     // Cleanup on unmount
     return () => {
       socketInstance.disconnect();
     };
   }, []);
 
-  const joinGame = useCallback(() => {
+  const joinGame = useCallback((playerData: { name: string; deviceFingerprint: string }) => {
     if (socket && isConnected) {
       console.log('Joining game...');
-      socket.emit('player:join', {});
+      socket.emit('player:join', playerData);
     }
   }, [socket, isConnected]);
 
@@ -67,6 +91,15 @@ export const useSocket = () => {
     if (socket && isConnected) {
       socket.emit('player:move', {
         position,
+        timestamp: Date.now(),
+      });
+    }
+  }, [socket, isConnected]);
+
+  const emitPlayerClick = useCallback((targetPosition: { x: number; y: number }) => {
+    if (socket && isConnected) {
+      socket.emit('player:click', {
+        targetPosition,
         timestamp: Date.now(),
       });
     }
@@ -87,6 +120,7 @@ export const useSocket = () => {
     selfId,
     joinGame,
     emitPlayerMove,
+    emitPlayerClick,
     disconnect,
   };
 };

@@ -1,6 +1,6 @@
 /**
  * Socket.IO server setup for the Cursor Tag Game
- * Phase 1: Basic cursor rendering and mouse tracking only
+ * Phase 2: Core game logic, player management, and tag mechanics
  */
 
 import { Server as SocketIOServer } from 'socket.io';
@@ -13,8 +13,13 @@ class GameServer {
   private io: SocketIOServer<SocketEvents, SocketEvents> | null = null;
   private players: Map<string, Player> = new Map();
   private gameState: GameState = {
-    players: [],
-    timestamp: Date.now(),
+    id: 'main-game',
+    players: new Map(),
+    itPlayerId: null,
+    gameStatus: 'waiting',
+    powerUps: [],
+    gameStartTime: Date.now(),
+    lastActivity: Date.now(),
   };
 
   initialize(httpServer: HTTPServer): SocketIOServer<SocketEvents, SocketEvents> {
@@ -67,9 +72,26 @@ class GameServer {
 
     const newPlayer: Player = {
       id: playerId,
+      name: `Player ${playerId.slice(0, 6)}`,
       position: { x: 100, y: 100 }, // Default starting position
+      isIt: false,
       color: randomColor,
       lastActivity: Date.now(),
+      clickCooldown: 0,
+      powerUps: {
+        clickRadius: false,
+        invisibility: false,
+        shield: false,
+      },
+      stats: {
+        tags: 0,
+        escapes: 0,
+        timeAsIt: 0,
+        powerUpsCollected: 0,
+        joinTime: Date.now(),
+      },
+      deviceFingerprint: 'default',
+      connectionQuality: 'good',
     };
 
     this.players.set(playerId, newPlayer);
@@ -79,6 +101,7 @@ class GameServer {
     this.io?.emit('game:player_joined', {
       player: newPlayer,
       totalPlayers: this.players.size,
+      gameStatus: this.gameState.gameStatus,
     });
 
     console.log(`Player ${playerId} joined. Total players: ${this.players.size}`);
@@ -106,6 +129,7 @@ class GameServer {
       this.io?.emit('game:player_left', {
         playerId,
         totalPlayers: this.players.size,
+        gameStatus: this.gameState.gameStatus,
       });
 
       console.log(`Player ${playerId} left. Total players: ${this.players.size}`);
@@ -113,13 +137,16 @@ class GameServer {
   }
 
   private updateGameState(): void {
-    this.gameState = {
-      players: Array.from(this.players.values()),
-      timestamp: Date.now(),
-    };
+    this.gameState.players = this.players;
+    this.gameState.lastActivity = Date.now();
 
     // Broadcast game state to all connected clients
-    this.io?.emit('game:state', this.gameState);
+    this.io?.emit('game:state', {
+      players: Array.from(this.players.values()),
+      itPlayerId: this.gameState.itPlayerId,
+      gameStatus: this.gameState.gameStatus,
+      timestamp: Date.now(),
+    });
   }
 
   private startGameLoop(): void {

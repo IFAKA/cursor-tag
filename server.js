@@ -1,13 +1,14 @@
 /**
  * Custom server for Socket.IO integration with Next.js
- * Phase 1: Basic cursor rendering and mouse tracking only
+ * Phase 2: Core game logic, player management, and tag mechanics
  */
 
 const { createServer } = require('http');
 const { parse } = require('url');
 const next = require('next');
 const { Server } = require('socket.io');
-// Import the game server (we'll handle this differently for now)
+
+// Basic game server for Phase 2
 const gameServer = {
   initialize: (httpServer) => {
     const { Server } = require('socket.io');
@@ -19,30 +20,75 @@ const gameServer = {
       transports: ['websocket'],
     });
 
-    // Basic Socket.IO setup for Phase 1
+    // Phase 2 game state
     const players = new Map();
+    let itPlayerId = null;
+    let gameStatus = 'waiting';
 
     io.on('connection', (socket) => {
       console.log(`Player connected: ${socket.id}`);
 
-      // Handle player join
-      socket.on('player:join', () => {
-        const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ff8000', '#8000ff'];
-        const randomColor = colors[Math.floor(Math.random() * colors.length)];
+      // Handle player join with validation
+      socket.on('player:join', (data) => {
+        // Basic validation
+        if (!data.name || !data.deviceFingerprint) {
+          socket.emit('game:error', {
+            message: 'Invalid player data',
+            code: 'INVALID_DATA',
+          });
+          return;
+        }
+
+        // Check if player already exists (rejoining)
+        const existingPlayer = players.get(socket.id);
+        let playerColor;
+        
+        if (existingPlayer) {
+          // Preserve existing color for rejoining players
+          playerColor = existingPlayer.color;
+        } else {
+          // Assign new color only for new players
+          const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#ff8000', '#8000ff'];
+          playerColor = colors[Math.floor(Math.random() * colors.length)];
+        }
 
         const newPlayer = {
           id: socket.id,
+          name: data.name.slice(0, 20) || `Player ${socket.id.slice(0, 6)}`,
           position: { x: 100, y: 100 },
-          color: randomColor,
+          isIt: false,
+          color: playerColor,
           lastActivity: Date.now(),
+          clickCooldown: 0,
+          powerUps: {
+            clickRadius: false,
+            invisibility: false,
+            shield: false,
+          },
+          stats: {
+            tags: 0,
+            escapes: 0,
+            timeAsIt: 0,
+            powerUpsCollected: 0,
+            joinTime: Date.now(),
+          },
+          deviceFingerprint: data.deviceFingerprint,
+          connectionQuality: 'good',
         };
 
         players.set(socket.id, newPlayer);
 
-        // Notify all clients about the new player
+        // Debug: Log current "it" player status
+        console.log(`🔍 Player joined: ${players.size} players, "it" player: ${itPlayerId}`);
+
+        // Update game status
+        gameStatus = players.size >= 3 ? 'playing' : 'waiting';
+
+        // Notify all clients
         io.emit('game:player_joined', {
           player: newPlayer,
           totalPlayers: players.size,
+          gameStatus: gameStatus,
         });
 
         console.log(`Player ${socket.id} joined. Total players: ${players.size}`);
@@ -51,15 +97,72 @@ const gameServer = {
       // Handle player movement
       socket.on('player:move', (data) => {
         const player = players.get(socket.id);
-        if (player) {
+        if (player && data.position) {
           player.position = data.position;
           player.lastActivity = Date.now();
           players.set(socket.id, player);
+        }
+      });
 
-          // Broadcast updated game state to all clients
-          io.emit('game:state', {
-            players: Array.from(players.values()),
+      // Handle player click (tag attempt)
+      socket.on('player:click', (data) => {
+        const player = players.get(socket.id);
+        if (!player || !player.isIt) return;
+        
+        // If player clicks during cooldown, reset cooldown to 500ms
+        if (player.clickCooldown > 0) {
+          console.log(`Player ${socket.id} clicked during cooldown, resetting to 500ms`);
+          player.clickCooldown = 500;
+          return;
+        }
+
+        // Find target player within 20px radius
+        let targetPlayer = null;
+        for (const [id, p] of players.entries()) {
+          if (id === socket.id || p.isIt) continue;
+          
+          const distance = Math.sqrt(
+            Math.pow(p.position.x - data.targetPosition.x, 2) +
+            Math.pow(p.position.y - data.targetPosition.y, 2)
+          );
+          
+          if (distance <= 20) {
+            targetPlayer = p;
+            break;
+          }
+        }
+
+        if (targetPlayer) {
+          // Transfer "it" status
+          player.isIt = false;
+          targetPlayer.isIt = true;
+          itPlayerId = targetPlayer.id;
+
+          // Set cooldown for both players
+          player.clickCooldown = 500;
+          targetPlayer.clickCooldown = 500;
+
+          // Update stats
+          player.stats.tags++;
+          targetPlayer.stats.timeAsIt = Date.now();
+
+          // Broadcast tag event
+          io.emit('game:tagged', {
+            newItPlayer: targetPlayer.id,
+            taggedPlayer: targetPlayer.id,
+            taggerPlayer: socket.id,
             timestamp: Date.now(),
+          });
+
+          console.log(`Player ${socket.id} tagged player ${targetPlayer.id}`);
+        } else {
+          // Miss - apply cooldown to prevent spam clicking
+          player.clickCooldown = 500; // 500ms cooldown for misses
+          
+          socket.emit('game:miss', {
+            message: 'Miss! Try again',
+            timestamp: Date.now(),
+            clickPosition: data.targetPosition,
           });
         }
       });
@@ -67,12 +170,30 @@ const gameServer = {
       // Handle player leave
       socket.on('player:leave', () => {
         if (players.has(socket.id)) {
-          players.delete(socket.id);
+          const player = players.get(socket.id);
+          
+          // If the "it" player leaves, transfer to random active player
+          if (itPlayerId === socket.id) {
+            const activePlayers = Array.from(players.values()).filter(p => p.id !== socket.id);
+            if (activePlayers.length > 0) {
+              const randomPlayer = activePlayers[Math.floor(Math.random() * activePlayers.length)];
+              randomPlayer.isIt = true;
+              itPlayerId = randomPlayer.id;
+              
+              io.emit('game:it_transferred', {
+                newItPlayer: randomPlayer.id,
+                reason: 'previous_it_left',
+              });
+            }
+          }
 
-          // Notify all clients about the player leaving
+          players.delete(socket.id);
+          gameStatus = players.size >= 3 ? 'playing' : 'waiting';
+
           io.emit('game:player_left', {
             playerId: socket.id,
             totalPlayers: players.size,
+            gameStatus: gameStatus,
           });
 
           console.log(`Player ${socket.id} left. Total players: ${players.size}`);
@@ -82,12 +203,30 @@ const gameServer = {
       // Handle disconnect
       socket.on('disconnect', () => {
         if (players.has(socket.id)) {
-          players.delete(socket.id);
+          const player = players.get(socket.id);
+          
+          // If the "it" player leaves, transfer to random active player
+          if (itPlayerId === socket.id) {
+            const activePlayers = Array.from(players.values()).filter(p => p.id !== socket.id);
+            if (activePlayers.length > 0) {
+              const randomPlayer = activePlayers[Math.floor(Math.random() * activePlayers.length)];
+              randomPlayer.isIt = true;
+              itPlayerId = randomPlayer.id;
+              
+              io.emit('game:it_transferred', {
+                newItPlayer: randomPlayer.id,
+                reason: 'previous_it_left',
+              });
+            }
+          }
 
-          // Notify all clients about the player leaving
+          players.delete(socket.id);
+          gameStatus = players.size >= 3 ? 'playing' : 'waiting';
+
           io.emit('game:player_left', {
             playerId: socket.id,
             totalPlayers: players.size,
+            gameStatus: gameStatus,
           });
 
           console.log(`Player ${socket.id} left. Total players: ${players.size}`);
@@ -95,13 +234,104 @@ const gameServer = {
       });
     });
 
-    // Update game state every 60fps (16ms)
+    // Game loop for cooldowns and AFK detection
     setInterval(() => {
+      const now = Date.now();
+      const afkPlayers = [];
+
+      // Update cooldowns and check for AFK players
+      for (const [playerId, player] of players.entries()) {
+        // Update cooldown
+        if (player.clickCooldown > 0) {
+          player.clickCooldown -= 16; // 60fps
+          if (player.clickCooldown < 0) {
+            player.clickCooldown = 0;
+          }
+        }
+
+        // Check for AFK (10 seconds)
+        if (now - player.lastActivity > 10000) {
+          afkPlayers.push(playerId);
+        }
+      }
+
+      // Remove AFK players
+      afkPlayers.forEach(playerId => {
+        const player = players.get(playerId);
+        if (player) {
+          // If the "it" player is AFK, transfer to random active player
+          if (itPlayerId === playerId) {
+            const activePlayers = Array.from(players.values()).filter(p => p.id !== playerId);
+            if (activePlayers.length > 0) {
+              const randomPlayer = activePlayers[Math.floor(Math.random() * activePlayers.length)];
+              randomPlayer.isIt = true;
+              itPlayerId = randomPlayer.id;
+              
+              io.emit('game:it_transferred', {
+                newItPlayer: randomPlayer.id,
+                reason: 'previous_it_afk',
+              });
+            }
+          }
+
+          players.delete(playerId);
+          gameStatus = players.size >= 3 ? 'playing' : 'waiting';
+
+          io.emit('game:player_afk_removed', {
+            playerId,
+            reason: 'inactive_for_10_seconds',
+          });
+          
+          // Emit poof animation event
+          io.emit('game:player_poof', {
+            playerId,
+            position: player.position,
+            color: player.color,
+          });
+        }
+      });
+
+      // DYNAMIC "IT" PLAYER MANAGEMENT - Runs every frame
+      if (players.size >= 3) {
+        // If we have 3+ players but no "it" player, assign one
+        if (itPlayerId === null) {
+          console.log(`🔴 Assigning random "it" player - ${players.size} players, no "it" player`);
+          const activePlayers = Array.from(players.values());
+          const randomPlayer = activePlayers[Math.floor(Math.random() * activePlayers.length)];
+          randomPlayer.isIt = true;
+          itPlayerId = randomPlayer.id;
+          console.log(`🔴 Assigned "${randomPlayer.id}" as "it" player`);
+        }
+        
+        // If the current "it" player is no longer in the game, assign a new one
+        if (itPlayerId && !players.has(itPlayerId)) {
+          console.log(`🔴 "It" player left, assigning new one - ${players.size} players`);
+          const activePlayers = Array.from(players.values());
+          const randomPlayer = activePlayers[Math.floor(Math.random() * activePlayers.length)];
+          randomPlayer.isIt = true;
+          itPlayerId = randomPlayer.id;
+          console.log(`🔴 Assigned "${randomPlayer.id}" as new "it" player`);
+        }
+      } else {
+        // If we have less than 3 players, clear the "it" player
+        if (itPlayerId !== null) {
+          console.log(`🔴 Clearing "it" player - only ${players.size} players`);
+          const currentItPlayer = players.get(itPlayerId);
+          if (currentItPlayer) {
+            currentItPlayer.isIt = false;
+          }
+          itPlayerId = null;
+        }
+      }
+
+      // Broadcast game state
       io.emit('game:state', {
         players: Array.from(players.values()),
-        timestamp: Date.now(),
+        itPlayerId: itPlayerId,
+        gameStatus: gameStatus,
+        timestamp: now,
       });
-    }, 16);
+    }, 16); // 60fps
   }
 };
 
