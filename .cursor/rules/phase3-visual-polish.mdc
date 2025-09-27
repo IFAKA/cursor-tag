@@ -1,0 +1,161 @@
+---
+description: Phase 3 - Visual Polish Rules for Cursor Tag Game
+globs: ["src/components/Game/PowerUpRenderer.tsx", "src/components/Game/GameUI.tsx", "src/hooks/usePowerUps.ts", "src/lib/powerUps.ts", "src/components/UI/Modal.tsx", "src/components/UI/Toast.tsx", "src/components/Layout/ResponsiveWrapper.tsx", "src/styles/**/*", "src/server/socket/antiCheatEngine.ts", "src/lib/utils.ts"]
+alwaysApply: false
+---
+
+# Phase 3: Visual Polish - Cursor Rules
+
+## 🎯 PHASE 3 OBJECTIVE
+Add visual polish, animations, power-ups, responsive design, and enhanced user experience. NO advanced anti-cheat algorithms, NO complex testing, NO performance optimization.
+
+## ✅ ALLOWED ACTIVITIES
+- Implement cursor animations and transformations
+- Add power-up system (3 types: click radius, invisibility, shield)
+- Create visual feedback systems (screen shake, particle effects)
+- Implement responsive design (fixed 1200x800px game area)
+- Add cooldown visualization
+- Create miss animations
+- Implement audio feedback
+- Add visual effects for tag events
+- Create power-up rendering and collection
+- Add cursor trails and particle effects
+- Implement background effects
+- Create enhanced UI components
+
+## ❌ FORBIDDEN ACTIVITIES
+- Implement advanced anti-cheat algorithms
+- Add complex testing frameworks
+- Implement performance optimization
+- Create complex server-side validation
+- Add user authentication systems
+- Implement complex data persistence
+- Create advanced analytics
+- Add complex error handling beyond basic
+
+## 📁 REQUIRED FILES TO CREATE
+1. `src/components/Game/PowerUpRenderer.tsx` - Power-up rendering
+2. `src/components/Game/GameUI.tsx` - Game interface overlay
+3. `src/hooks/usePowerUps.ts` - Power-up management hook
+4. `src/lib/powerUps.ts` - Power-up logic
+5. `src/components/UI/Modal.tsx` - Modal component
+6. `src/components/UI/Toast.tsx` - Toast notifications
+7. `src/components/Layout/ResponsiveWrapper.tsx` - Responsive wrapper
+8. `src/styles/animations.css` - Animation styles
+9. `src/styles/components.css` - Component styles
+10. `src/server/socket/antiCheatEngine.ts` - Advanced anti-cheat
+11. `src/lib/utils.ts` - Utility functions
+
+## 🎮 CORE FUNCTIONALITY
+- **Cursor Animations**: Smooth transformations when becoming "it"
+- **Power-up System**: 3 types of power-ups with collection and activation
+- **Visual Feedback**: Screen shake, particle effects, color changes
+- **Responsive Design**: Fixed game area that works on any screen
+- **Cooldown Visualization**: Progress rings and color changes
+- **Miss Animations**: Visual feedback for failed tag attempts
+- **Audio Feedback**: Sound effects for tags, misses, and power-ups
+
+## 🧪 SUCCESS CRITERIA
+- [ ] Cursor animations work smoothly
+- [ ] Power-ups spawn and function correctly
+- [ ] Visual feedback is clear and engaging
+- [ ] Responsive design works on different screen sizes
+- [ ] Cooldown visualization is clear
+- [ ] Miss animations provide good feedback
+- [ ] Audio feedback enhances experience
+- [ ] Game looks polished and professional
+
+## 🔧 TECHNICAL REQUIREMENTS
+- Use CSS animations and transitions
+- Implement HTML5 Canvas for power-up rendering
+- Use Web Audio API for sound effects
+- Implement responsive design with fixed game area
+- Create reusable animation components
+- Use TypeScript for all new files
+- Follow performance best practices for animations
+
+## 🎯 POWER-UP SYSTEM TO IMPLEMENT
+- **Click Radius**: Increases tag distance for "it" player
+- **Invisibility**: Makes player invisible for 5 seconds
+- **Shield**: Protects against one tag attempt
+- **Collection**: Players click on power-ups to collect them
+- **Activation**: Power-ups activate automatically when collected
+- **Storage**: Players can hold one of each power-up type
+- **Spawn Rate**: 10% chance per second to spawn power-up
+
+## 🎨 VISUAL EFFECTS TO IMPLEMENT
+- **Cursor Transformations**: Size, color, and "TAG" text when becoming "it"
+- **Particle Effects**: Trails, explosions, and collection effects
+- **Screen Shake**: Subtle shake on successful tags and misses
+- **Color Changes**: Cursor colors change based on activity
+- **Background Effects**: Subtle animations and color shifts
+- **Progress Indicators**: Cooldown rings and timers
+
+## 🎵 AUDIO FEEDBACK TO IMPLEMENT
+- **Tag Sound**: Success sound when tagging another player
+- **Miss Sound**: Failure sound when clicking misses
+- **Power-up Sound**: Collection sound for power-ups
+- **Background Music**: Optional ambient music
+- **Volume Controls**: User preference for audio
+
+## 🚫 STRICT BOUNDARIES
+- **NO ADVANCED ANTI-CHEAT**: Only basic anti-spam measures
+- **NO COMPLEX TESTING**: Focus on visual polish, not testing
+- **NO PERFORMANCE OPTIMIZATION**: Basic performance only
+- **NO COMPLEX SERVER LOGIC**: Keep server logic simple
+- **NO USER AUTHENTICATION**: No login or user accounts
+- **NO DATA PERSISTENCE**: No database or storage
+
+## 📋 DEVELOPMENT CHECKLIST
+- [ ] Implement cursor animations and transformations
+- [ ] Add power-up system with 3 types
+- [ ] Create visual feedback systems
+- [ ] Implement responsive design
+- [ ] Add cooldown visualization
+- [ ] Create miss animations
+- [ ] Implement audio feedback
+- [ ] Test on different screen sizes
+- [ ] Verify power-ups work correctly
+- [ ] Ensure animations are smooth
+
+## 🎮 POWER-UP MECHANICS
+- **Spawn**: Power-ups spawn randomly on game area
+- **Collection**: Players click on power-ups to collect them
+- **Storage**: Players can hold one of each type
+- **Activation**: Power-ups activate immediately when collected
+- **Duration**: Each power-up has specific duration
+- **Visual**: Power-ups have distinct colors and shapes
+
+## 🎨 ANIMATION REQUIREMENTS
+- **Smooth Transitions**: All animations should be smooth and fluid
+- **Performance**: Animations should not impact game performance
+- **Accessibility**: Animations should not be overwhelming
+- **Consistency**: All animations should follow the same style
+- **Feedback**: Animations should provide clear feedback
+
+## 🔄 PHASE 3 COMPLETION
+Phase 3 is complete when:
+1. All required files are created and functional
+2. Cursor animations work smoothly
+3. Power-up system functions correctly
+4. Visual feedback is clear and engaging
+5. Responsive design works on different screens
+6. Audio feedback enhances experience
+7. Game looks polished and professional
+8. All visual effects work together seamlessly
+
+## 🎯 NEXT PHASE PREPARATION
+After Phase 3 completion, you may proceed to Phase 4: Testing & Refinement, which will implement:
+- Comprehensive testing
+- Performance optimization
+- Advanced anti-cheat algorithms
+- Bug fixes and edge cases
+- Final polish and documentation
+
+## ⚠️ CRITICAL REMINDERS
+- **FOCUS ON VISUAL POLISH**: Make the game look and feel great
+- **TEST ON DIFFERENT SCREENS**: Ensure responsive design works
+- **KEEP ANIMATIONS SMOOTH**: Don't let animations impact performance
+- **MAKE POWER-UPS FUN**: Ensure power-ups add to the game experience
+- **AUDIO ENHANCEMENT**: Use audio to enhance the experience
+- **FOLLOW STRUCTURE**: Use the exact file structure defined in IMPLEMENTATION_PLAN.md

@@ -1,0 +1,439 @@
+---
+description: Technical Standards and Best Practices - Always Applied
+globs: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"]
+alwaysApply: true
+---
+
+# Technical Standards and Best Practices
+
+## 🎯 ALWAYS APPLY THESE TECHNICAL STANDARDS
+
+### **TYPESCRIPT REQUIREMENTS**
+```typescript
+// ✅ CORRECT - Use specific types
+interface Player {
+  id: string;
+  position: { x: number; y: number };
+  isIt: boolean;
+}
+
+// ❌ WRONG - Never use any
+function handlePlayer(player: any) { }
+```
+
+### **REACT COMPONENT STANDARDS**
+```typescript
+// ✅ CORRECT - Functional component with proper types
+interface GameCanvasProps {
+  width: number;
+  height: number;
+  players: Player[];
+  onPlayerClick: (playerId: string) => void;
+}
+
+export const GameCanvas: React.FC<GameCanvasProps> = ({ 
+  width, 
+  height, 
+  players, 
+  onPlayerClick 
+}) => {
+  // Component logic
+};
+
+// ❌ WRONG - Class components or any types
+class GameCanvas extends React.Component<any, any> { }
+```
+
+### **SHADCN/UI COMPONENT STANDARDS**
+```typescript
+// ✅ CORRECT - Use shadcn/ui components
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+
+export const GameUI = () => {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Game Status</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Button variant="default">Start Game</Button>
+        <Badge variant="secondary">Players: 5</Badge>
+      </CardContent>
+    </Card>
+  );
+};
+
+// ❌ WRONG - Custom UI components when shadcn/ui exists
+export const CustomButton = ({ children, onClick }) => {
+  return <button onClick={onClick}>{children}</button>;
+};
+```
+
+### **TAILWIND CSS STANDARDS**
+```typescript
+// ✅ CORRECT - Use Tailwind classes with shadcn/ui
+export const GameContainer = () => {
+  return (
+    <div className="flex h-screen w-full items-center justify-center bg-gray-900">
+      <div className="relative h-[800px] w-[1200px] bg-black border-2 border-white rounded-lg">
+        <GameCanvas />
+      </div>
+    </div>
+  );
+};
+
+// ✅ CORRECT - Responsive design with Tailwind
+export const ResponsiveWrapper = () => {
+  return (
+    <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4">
+      <div className="w-full max-w-6xl aspect-[3/2] bg-black border-2 border-white rounded-lg">
+        <GameCanvas />
+      </div>
+    </div>
+  );
+};
+
+// ❌ WRONG - Custom CSS when Tailwind classes exist
+export const GameContainer = () => {
+  return (
+    <div style={{ 
+      display: 'flex', 
+      height: '100vh', 
+      width: '100%',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: '#111827'
+    }}>
+      <GameCanvas />
+    </div>
+  );
+};
+```
+
+### **ERROR HANDLING STANDARDS**
+```typescript
+// ✅ CORRECT - Proper error handling
+try {
+  const result = await socket.emit('player:move', data);
+  if (!result.success) {
+    throw new Error(result.message);
+  }
+} catch (error) {
+  console.error('Player move failed:', error);
+  showErrorMessage('Failed to move player');
+}
+
+// ❌ WRONG - No error handling
+socket.emit('player:move', data);
+```
+
+### **PERFORMANCE OPTIMIZATION**
+```typescript
+// ✅ CORRECT - Memoized components
+export const CursorRenderer = React.memo<CursorRendererProps>(({ 
+  players, 
+  isIt 
+}) => {
+  // Rendering logic
+});
+
+// ✅ CORRECT - Optimized event handlers
+const handleMouseMove = useCallback((event: MouseEvent) => {
+  // Handle mouse movement
+}, [dependencies]);
+
+// ❌ WRONG - No optimization
+export const CursorRenderer = ({ players, isIt }) => {
+  // Re-renders on every prop change
+};
+```
+
+### **SOCKET.IO STANDARDS**
+```typescript
+// ✅ CORRECT - Typed socket events
+interface ClientToServerEvents {
+  'player:join': (data: PlayerJoinData) => void;
+  'player:move': (data: PlayerMoveData) => void;
+  'player:click': (data: PlayerClickData) => void;
+}
+
+interface ServerToClientEvents {
+  'game:state': (data: GameStateData) => void;
+  'player:tagged': (data: PlayerTaggedData) => void;
+}
+
+// ❌ WRONG - Untyped socket events
+socket.emit('player:move', data); // No type safety
+```
+
+### **CANVAS RENDERING STANDARDS**
+```typescript
+// ✅ CORRECT - Optimized canvas rendering
+const renderFrame = useCallback(() => {
+  if (!canvasRef.current || !ctx) return;
+  
+  // Clear canvas
+  ctx.clearRect(0, 0, width, height);
+  
+  // Render players
+  players.forEach(player => {
+    renderPlayer(ctx, player);
+  });
+  
+  // Render power-ups
+  powerUps.forEach(powerUp => {
+    renderPowerUp(ctx, powerUp);
+  });
+  
+  requestAnimationFrame(renderFrame);
+}, [players, powerUps, width, height]);
+
+// ❌ WRONG - Inefficient rendering
+const renderFrame = () => {
+  // No optimization, re-renders everything
+};
+```
+
+### **STATE MANAGEMENT STANDARDS**
+```typescript
+// ✅ CORRECT - Proper state management
+const [gameState, setGameState] = useState<GameState>(initialState);
+const [players, setPlayers] = useState<Player[]>([]);
+const [powerUps, setPowerUps] = useState<PowerUp[]>([]);
+
+// ✅ CORRECT - State updates
+const updatePlayerPosition = useCallback((playerId: string, position: Position) => {
+  setPlayers(prev => prev.map(player => 
+    player.id === playerId 
+      ? { ...player, position, lastActivity: Date.now() }
+      : player
+  ));
+}, []);
+
+// ❌ WRONG - Direct state mutation
+players[0].position = newPosition; // Mutates state directly
+```
+
+### **INPUT VALIDATION STANDARDS**
+```typescript
+// ✅ CORRECT - Server-side validation
+const validatePlayerMove = (data: PlayerMoveData): ValidationResult => {
+  const errors: string[] = [];
+  
+  if (!data.position || typeof data.position.x !== 'number') {
+    errors.push('Invalid position data');
+  }
+  
+  if (data.position.x < 0 || data.position.x > GAME_AREA_WIDTH) {
+    errors.push('Position out of bounds');
+  }
+  
+  return {
+    isValid: errors.length === 0,
+    errors
+  };
+};
+
+// ❌ WRONG - No validation
+const handlePlayerMove = (data: any) => {
+  // No validation, accepts any data
+};
+```
+
+### **MEMORY MANAGEMENT**
+```typescript
+// ✅ CORRECT - Proper cleanup
+useEffect(() => {
+  const handleMouseMove = (event: MouseEvent) => {
+    // Handle mouse movement
+  };
+  
+  window.addEventListener('mousemove', handleMouseMove);
+  
+  return () => {
+    window.removeEventListener('mousemove', handleMouseMove);
+  };
+}, []);
+
+// ✅ CORRECT - Cleanup on unmount
+useEffect(() => {
+  return () => {
+    // Cleanup resources
+    socket.disconnect();
+    cancelAnimationFrame(animationId);
+  };
+}, []);
+
+// ❌ WRONG - No cleanup
+useEffect(() => {
+  window.addEventListener('mousemove', handleMouseMove);
+  // No cleanup - memory leak
+}, []);
+```
+
+### **NETWORK OPTIMIZATION**
+```typescript
+// ✅ CORRECT - Throttled updates
+const throttledMouseMove = useMemo(
+  () => throttle((position: Position) => {
+    socket.emit('player:move', { position, timestamp: Date.now() });
+  }, 16), // 60fps
+  [socket]
+);
+
+// ✅ CORRECT - Efficient data structures
+const gameState = useMemo(() => ({
+  players: players.map(p => ({ id: p.id, position: p.position, isIt: p.isIt })),
+  powerUps: powerUps.map(p => ({ id: p.id, position: p.position, type: p.type })),
+  timestamp: Date.now()
+}), [players, powerUps]);
+
+// ❌ WRONG - Unthrottled updates
+const handleMouseMove = (event: MouseEvent) => {
+  socket.emit('player:move', { position: { x: event.clientX, y: event.clientY } });
+  // Sends too many updates
+};
+```
+
+### **SECURITY STANDARDS**
+```typescript
+// ✅ CORRECT - Input sanitization
+const sanitizePlayerName = (name: string): string => {
+  return name
+    .trim()
+    .slice(0, 20) // Max length
+    .replace(/[<>\"'&]/g, '') // Remove dangerous characters
+    .replace(/\s+/g, ' '); // Normalize whitespace
+};
+
+// ✅ CORRECT - Rate limiting
+const rateLimiter = new Map<string, number>();
+const isRateLimited = (playerId: string, maxRequests: number = 10): boolean => {
+  const now = Date.now();
+  const playerRequests = rateLimiter.get(playerId) || 0;
+  
+  if (playerRequests >= maxRequests) {
+    return true;
+  }
+  
+  rateLimiter.set(playerId, playerRequests + 1);
+  setTimeout(() => {
+    rateLimiter.delete(playerId);
+  }, 1000);
+  
+  return false;
+};
+
+// ❌ WRONG - No sanitization
+const handlePlayerJoin = (data: any) => {
+  const player = { name: data.name }; // No sanitization
+};
+```
+
+### **TESTING STANDARDS**
+```typescript
+// ✅ CORRECT - Comprehensive tests
+describe('GameCanvas', () => {
+  it('should render players correctly', () => {
+    const players = [
+      { id: '1', position: { x: 100, y: 100 }, isIt: true, color: '#ff0000' }
+    ];
+    
+    render(<GameCanvas players={players} width={800} height={600} />);
+    
+    expect(screen.getByTestId('player-1')).toBeInTheDocument();
+  });
+  
+  it('should handle player clicks', () => {
+    const onPlayerClick = jest.fn();
+    render(<GameCanvas onPlayerClick={onPlayerClick} />);
+    
+    fireEvent.click(screen.getByTestId('player-1'));
+    expect(onPlayerClick).toHaveBeenCalledWith('1');
+  });
+});
+
+// ❌ WRONG - No tests or incomplete tests
+describe('GameCanvas', () => {
+  it('should work', () => {
+    // No actual test
+  });
+});
+```
+
+## 🚫 NEVER DO THESE
+
+### **CODE ANTI-PATTERNS**
+- **DON'T** use `any` types
+- **DON'T** ignore TypeScript errors
+- **DON'T** skip error handling
+- **DON'T** forget cleanup
+- **DON'T** ignore performance
+- **DON'T** skip validation
+- **DON'T** use deprecated patterns
+- **DON'T** ignore security
+- **DON'T** create custom UI components when shadcn/ui exists
+- **DON'T** use custom CSS when Tailwind classes exist
+- **DON'T** ignore responsive design principles
+
+### **PERFORMANCE ANTI-PATTERNS**
+- **DON'T** re-render on every frame
+- **DON'T** create objects in render loops
+- **DON'T** ignore memory leaks
+- **DON'T** skip optimization
+- **DON'T** ignore network efficiency
+- **DON'T** skip cleanup
+
+### **SECURITY ANTI-PATTERNS**
+- **DON'T** trust client data
+- **DON'T** skip validation
+- **DON'T** ignore rate limiting
+- **DON'T** skip sanitization
+- **DON'T** ignore error handling
+- **DON'T** skip monitoring
+
+## ✅ ALWAYS DO THESE
+
+### **MANDATORY PRACTICES**
+- **DO** use TypeScript for all files
+- **DO** use shadcn/ui components for UI elements
+- **DO** use Tailwind CSS for styling
+- **DO** implement proper error handling
+- **DO** optimize for performance
+- **DO** validate all inputs
+- **DO** implement proper cleanup
+- **DO** follow security guidelines
+- **DO** write comprehensive tests
+- **DO** document complex logic
+- **DO** follow React best practices
+- **DO** maintain code quality
+
+### **DEVELOPMENT WORKFLOW**
+- **READ** the technical standards
+- **FOLLOW** the code examples
+- **IMPLEMENT** proper patterns
+- **TEST** each feature
+- **VALIDATE** performance
+- **ENSURE** security
+- **MAINTAIN** quality
+- **DOCUMENT** changes
+
+## 🎯 SUCCESS METRICS
+
+### **CODE QUALITY**
+- **CLEAN** - Readable, maintainable code
+- **TYPED** - Proper TypeScript usage
+- **TESTED** - Comprehensive test coverage
+- **SECURE** - Proper security measures
+- **OPTIMIZED** - Performance optimized
+
+### **TECHNICAL EXCELLENCE**
+- **STANDARDS** - Follow all technical standards
+- **PATTERNS** - Use proper design patterns
+- **PRACTICES** - Follow best practices
+- **QUALITY** - Maintain high code quality
+- **SECURITY** - Implement proper security
+
+**Remember: These technical standards apply to EVERY file and EVERY phase. Follow them religiously for technical excellence!**

@@ -1,0 +1,204 @@
+---
+description: Game Mechanics and Rules - Always Applied
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# Game Mechanics and Rules - Always Applied
+
+## 🎮 CORE GAME MECHANICS
+
+### **GAME RULES**
+- **MINIMUM PLAYERS**: 3 players required to start game
+- **MAXIMUM PLAYERS**: 20 players per game
+- **TAG DISTANCE**: 20px radius around cursor for successful tag
+- **CLICK COOLDOWN**: 500ms cooldown after being tagged
+- **AFK TIMEOUT**: 30 seconds of inactivity before removal
+- **NEW PLAYER RULE**: New players automatically become "it"
+- **TAG TRANSFER**: When tagged, the clicked player becomes new "it"
+
+### **GAME STATES**
+- **WAITING**: Less than 3 players, waiting for more
+- **PLAYING**: 3+ players, active game with "it" player
+- **PAUSED**: Game temporarily stopped (rare)
+- **ENDED**: Game concluded (rare, usually continuous)
+
+### **PLAYER MECHANICS**
+- **JOIN**: Player joins with unique ID, random color, becomes "it"
+- **LEAVE**: Player removed, if "it" player leaves, transfer to random active player
+- **MOVE**: Mouse movement tracked and broadcast to all players
+- **CLICK**: Click within 20px of another cursor to tag them
+- **AFK**: Inactive players removed after 30 seconds
+- **RECONNECT**: Players can rejoin within 30 seconds
+
+## 🎯 POWER-UP SYSTEM
+
+### **POWER-UP TYPES**
+- **CLICK RADIUS**: Increases tag distance for "it" player (1.5x multiplier)
+- **INVISIBILITY**: Makes player invisible for 5 seconds
+- **SHIELD**: Protects against one tag attempt, then breaks
+
+### **POWER-UP MECHANICS**
+- **SPAWN**: Power-ups spawn randomly on game area (10% chance per second)
+- **COLLECTION**: Players click on power-ups to collect them
+- **STORAGE**: Players can hold one of each power-up type
+- **ACTIVATION**: Power-ups activate immediately when collected
+- **DURATION**: Each power-up has specific duration
+- **COOLDOWN**: Power-ups have cooldown periods
+
+### **POWER-UP LOGIC**
+- **CLICK RADIUS**: Collected by anyone, only "it" can use it
+- **SHIELD**: Collected by anyone, only non-"it" players can use it
+- **INVISIBILITY**: Anyone can collect and use immediately
+- **AUTOMATIC**: Power-ups activate automatically when collected
+- **NO MANUAL**: No need to press anything, power-ups work instantly
+
+## 🛡️ ANTI-CHEAT SYSTEM
+
+### **BASIC ANTI-SPAM**
+- **CLICK COOLDOWN**: 500ms between tag attempts
+- **RATE LIMITING**: Max 10 clicks per second
+- **MOVEMENT VALIDATION**: Detect unnatural cursor patterns
+- **CLICK ACCURACY**: Server validates click precision
+
+### **ADVANCED ANTI-CHEAT**
+- **DEVICE FINGERPRINTING**: Detect multiple connections from same device
+- **BEHAVIORAL ANALYSIS**: Detect bot-like behavior patterns
+- **MOVEMENT VALIDATION**: Detect unnatural cursor movements
+- **CLICK ANALYSIS**: Detect inhuman reaction times
+- **COLLUSION DETECTION**: Detect coordinated behavior between players
+
+### **FAIR PLAY ENFORCEMENT**
+- **RANDOM TAG ASSIGNMENT**: New players become "it" randomly
+- **GRADUATED PENALTIES**: Warning → cooldown → timeout → ban
+- **BEHAVIORAL MONITORING**: Track suspicious patterns
+- **AUTOMATIC DETECTION**: Server-side validation of all actions
+
+## 🎨 VISUAL DESIGN
+
+### **CURSOR APPEARANCE**
+- **REGULAR PLAYERS**: Standard cursor appearance (16px size)
+- **"IT" PLAYER**: Special animated cursor with "TAG" styling
+- **COLORS**: 8 different cursor colors assigned randomly
+- **SIZE**: 16px clickable area with 4px visual cursor
+- **TRAILS**: Optional cursor trails for visual effects
+
+### **ANIMATIONS**
+- **TAG TRANSFORMATION**: 500ms visual transition when becoming "it"
+- **CURSOR ANIMATIONS**: Smooth transitions and effects
+- **POWER-UP EFFECTS**: Visual feedback for power-up collection
+- **SCREEN SHAKE**: Subtle shake on successful tags and misses
+- **PARTICLE EFFECTS**: Trails, explosions, and collection effects
+
+### **RESPONSIVE DESIGN**
+- **FIXED GAME AREA**: 1200x800px game area regardless of screen size
+- **CENTERED LAYOUT**: Game area always centered on screen
+- **LETTERBOXING**: Black bars for screens with different ratios
+- **UNIVERSAL VISIBILITY**: All players always visible within game bounds
+- **NO HIDDEN AREAS**: Players cannot be hidden due to screen ratio
+
+## 🔊 AUDIO SYSTEM
+
+### **SOUND EFFECTS**
+- **TAG SOUND**: Success sound when tagging another player
+- **MISS SOUND**: Failure sound when clicking misses
+- **POWER-UP SOUND**: Collection sound for power-ups
+- **BACKGROUND MUSIC**: Optional ambient music
+- **VOLUME CONTROLS**: User preference for audio
+
+### **AUDIO FEEDBACK**
+- **INSTANT FEEDBACK**: Sound effects for all actions
+- **SPATIAL AUDIO**: 3D positioning for immersive experience
+- **DYNAMIC MIXING**: Audio levels adjust based on game intensity
+- **ACCESSIBILITY**: Optional audio for accessibility
+
+## 📊 PERFORMANCE TARGETS
+
+### **RENDERING PERFORMANCE**
+- **FPS**: 60fps rendering target
+- **LATENCY**: <100ms response time
+- **MEMORY**: 50MB per server instance
+- **BANDWIDTH**: 1KB/player/second
+- **UPTIME**: 99.9% availability
+
+### **SCALABILITY**
+- **MAXIMUM PLAYERS**: 20 players per game
+- **MAXIMUM GAMES**: 5 concurrent games (100 total players)
+- **CONNECTION LIMITS**: 100 connections per server
+- **AUTO-SCALING**: Server scales based on load
+
+## 🔧 TECHNICAL IMPLEMENTATION
+
+### **REAL-TIME COMMUNICATION**
+- **WEBSOCKET**: Socket.IO for real-time communication
+- **EVENT DRIVEN**: Event-based architecture for responsiveness
+- **DATA VALIDATION**: Server-side validation of all inputs
+- **ERROR HANDLING**: Graceful handling of connection issues
+- **AUTO-RETRY**: Automatic reconnection on connection loss
+
+### **GAME STATE MANAGEMENT**
+- **IN-MEMORY**: No database, all state in memory
+- **REAL-TIME SYNC**: All players see same game state
+- **CONSISTENCY**: Server authoritative for all game logic
+- **PERSISTENCE**: No data persistence, games are ephemeral
+- **CLEANUP**: Automatic cleanup of disconnected players
+
+### **INPUT HANDLING**
+- **MOUSE TRACKING**: Continuous mouse position broadcasting
+- **CLICK DETECTION**: Precise click detection on other cursors
+- **VALIDATION**: Server validates all client inputs
+- **RATE LIMITING**: Prevents spam and abuse
+- **COOLDOWN**: Prevents rapid clicking
+
+## 🎯 GAME FLOW
+
+### **TYPICAL GAME SESSION**
+1. **JOIN**: Player joins game, becomes "it"
+2. **MOVE**: Player moves cursor around game area
+3. **TAG**: Player clicks on another cursor to tag them
+4. **TRANSFER**: Tagged player becomes new "it"
+5. **CONTINUE**: Game continues with new "it" player
+6. **POWER-UPS**: Power-ups spawn and are collected
+7. **REPEAT**: Process continues indefinitely
+
+### **EDGE CASES**
+- **AFK PLAYERS**: Removed after 30 seconds of inactivity
+- **DISCONNECTIONS**: Game continues for other players
+- **RECONNECTIONS**: Players can rejoin within 30 seconds
+- **TAG TRANSFER**: If "it" player disconnects, transfer to random player
+- **GAME CONTINUITY**: Game never gets stuck due to inactive players
+
+## 🚫 NEVER CHANGE THESE
+
+### **CORE RULES**
+- **DON'T** change the 20px tag distance
+- **DON'T** change the 500ms click cooldown
+- **DON'T** change the 30-second AFK timeout
+- **DON'T** change the 3-player minimum
+- **DON'T** change the 20-player maximum
+- **DON'T** change the new player "it" rule
+
+### **TECHNICAL CONSTRAINTS**
+- **DON'T** add database requirements
+- **DON'T** add user authentication
+- **DON'T** add complex data persistence
+- **DON'T** add mobile support
+- **DON'T** add complex social features
+
+## ✅ ALWAYS MAINTAIN
+
+### **GAME BALANCE**
+- **FAIR PLAY**: All players have equal opportunities
+- **BALANCED MECHANICS**: Power-ups don't break game balance
+- **CONSISTENT RULES**: Same rules apply to all players
+- **PREDICTABLE BEHAVIOR**: Game behaves consistently
+- **SMOOTH EXPERIENCE**: No jarring or unexpected behavior
+
+### **PERFORMANCE**
+- **SMOOTH RENDERING**: 60fps target maintained
+- **LOW LATENCY**: <100ms response time
+- **EFFICIENT NETWORK**: Minimal bandwidth usage
+- **STABLE CONNECTIONS**: Reliable WebSocket communication
+- **RESPONSIVE CONTROLS**: Immediate response to player input
+
+**Remember: These game mechanics are the core of the Cursor Tag Game. Follow them exactly for a consistent and enjoyable gaming experience!**

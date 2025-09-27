@@ -1,0 +1,177 @@
+---
+description: Phase 4 - Testing & Refinement Rules for Cursor Tag Game
+globs: ["tests/**/*", "src/components/UI/**/*", "src/server/utils/**/*", "public/sounds/**/*", "README.md", ".env.example", ".gitignore"]
+alwaysApply: false
+---
+
+# Phase 4: Testing & Refinement - Cursor Rules
+
+## 🎯 PHASE 4 OBJECTIVE
+Complete testing, performance optimization, advanced anti-cheat, bug fixes, and final polish. This is the final phase before production deployment.
+
+## ✅ ALLOWED ACTIVITIES
+- Implement comprehensive testing (unit, integration, e2e)
+- Add performance optimization and monitoring
+- Implement advanced anti-cheat algorithms
+- Add audio files and sound effects
+- Create documentation and README
+- Implement bug fixes and edge case handling
+- Add error handling and recovery
+- Create deployment configuration
+- Add monitoring and analytics
+- Implement final polish and refinements
+- Add security measures
+- Create production-ready code
+
+## ❌ FORBIDDEN ACTIVITIES
+- Add new features beyond what's specified
+- Implement complex user authentication
+- Add complex data persistence
+- Create complex analytics systems
+- Implement complex social features
+- Add complex customization options
+- Create complex admin panels
+- Implement complex reporting systems
+
+## 📁 REQUIRED FILES TO CREATE
+1. `tests/__mocks__/` - Test mocks and utilities
+2. `tests/components/` - Component tests
+3. `tests/hooks/` - Hook tests
+4. `tests/lib/` - Library tests
+5. `src/components/UI/` - Additional UI components
+6. `src/server/utils/` - Additional server utilities
+7. `public/sounds/` - Audio files
+8. `README.md` - Project documentation
+9. `.env.example` - Environment variables template
+10. `.gitignore` - Git ignore rules
+
+## 🎮 CORE FUNCTIONALITY
+- **Comprehensive Testing**: Unit, integration, and end-to-end tests
+- **Performance Optimization**: 60fps, <100ms latency, memory optimization
+- **Advanced Anti-Cheat**: Device fingerprinting, behavioral analysis
+- **Audio System**: Complete sound effects and audio feedback
+- **Documentation**: Complete project documentation
+- **Production Ready**: Deployment configuration and monitoring
+
+## 🧪 SUCCESS CRITERIA
+- [ ] All tests pass (unit, integration, e2e)
+- [ ] Performance meets targets (60fps, <100ms latency)
+- [ ] Advanced anti-cheat is effective
+- [ ] Audio system works correctly
+- [ ] Documentation is complete
+- [ ] Game is stable with maximum players (20)
+- [ ] All edge cases are handled
+- [ ] Production deployment is ready
+
+## 🔧 TECHNICAL REQUIREMENTS
+- Implement Jest for testing
+- Use React Testing Library for component tests
+- Add performance monitoring
+- Implement advanced anti-cheat algorithms
+- Create comprehensive documentation
+- Add error handling and recovery
+- Implement production optimizations
+- Add security measures
+
+## 🧪 TESTING REQUIREMENTS
+- **Unit Tests**: Test individual functions and components
+- **Integration Tests**: Test component interactions
+- **End-to-End Tests**: Test complete user workflows
+- **Performance Tests**: Test with maximum players and load
+- **Security Tests**: Test anti-cheat and validation
+- **Accessibility Tests**: Test keyboard navigation and screen readers
+- **Cross-Browser Tests**: Test on different browsers
+- **Mobile Tests**: Test on different devices
+
+## 🚀 PERFORMANCE OPTIMIZATION
+- **Rendering**: Optimize canvas rendering and animations
+- **Memory**: Implement proper cleanup and garbage collection
+- **Network**: Optimize WebSocket communication
+- **CPU**: Optimize game loop and calculations
+- **Bandwidth**: Minimize data transfer
+- **Latency**: Optimize for <100ms response times
+- **Scalability**: Support maximum concurrent users
+
+## 🛡️ ADVANCED ANTI-CHEAT
+- **Device Fingerprinting**: Detect multiple connections from same device
+- **Behavioral Analysis**: Detect bot-like behavior patterns
+- **Movement Validation**: Detect unnatural cursor movements
+- **Click Analysis**: Detect inhuman reaction times
+- **Collusion Detection**: Detect coordinated behavior
+- **Rate Limiting**: Prevent spam and abuse
+- **Graduated Penalties**: Warning → cooldown → timeout → ban
+
+## 🎵 AUDIO SYSTEM
+- **Sound Effects**: Tag, miss, power-up, background music
+- **Volume Controls**: User preference settings
+- **Audio Optimization**: Compressed audio files
+- **Cross-Platform**: Works on different browsers
+- **Accessibility**: Optional audio for accessibility
+
+## 📚 DOCUMENTATION REQUIREMENTS
+- **README**: Complete project overview and setup
+- **API Documentation**: Socket.IO events and data structures
+- **Component Documentation**: React component props and usage
+- **Deployment Guide**: Production deployment instructions
+- **Contributing Guide**: How to contribute to the project
+- **Troubleshooting**: Common issues and solutions
+
+## 🚫 STRICT BOUNDARIES
+- **NO NEW FEATURES**: Only implement what's specified
+- **NO COMPLEX AUTH**: Keep authentication simple
+- **NO COMPLEX DATA**: No complex data persistence
+- **NO COMPLEX ANALYTICS**: Basic monitoring only
+- **NO COMPLEX SOCIAL**: No complex social features
+- **NO COMPLEX ADMIN**: No complex admin systems
+
+## 📋 DEVELOPMENT CHECKLIST
+- [ ] Implement comprehensive testing suite
+- [ ] Add performance optimization
+- [ ] Implement advanced anti-cheat
+- [ ] Add audio files and system
+- [ ] Create complete documentation
+- [ ] Fix all bugs and edge cases
+- [ ] Add error handling and recovery
+- [ ] Create deployment configuration
+- [ ] Add monitoring and analytics
+- [ ] Test with maximum load
+- [ ] Verify production readiness
+
+## 🎮 FINAL GAME SPECIFICATIONS
+- **Maximum Players**: 20 players per game
+- **Maximum Games**: 5 concurrent games
+- **Performance**: 60fps, <100ms latency
+- **Uptime**: 99.9% availability
+- **Bandwidth**: 1KB/player/second
+- **Memory**: 50MB/server instance
+- **Anti-Cheat**: Advanced detection and prevention
+- **Audio**: Complete sound system
+
+## 🔄 PHASE 4 COMPLETION
+Phase 4 is complete when:
+1. All tests pass (unit, integration, e2e)
+2. Performance meets all targets
+3. Advanced anti-cheat is effective
+4. Audio system works correctly
+5. Documentation is complete
+6. Game is stable with maximum players
+7. All edge cases are handled
+8. Production deployment is ready
+9. Monitoring and analytics are in place
+10. Game is production-ready
+
+## 🎯 PRODUCTION DEPLOYMENT
+After Phase 4 completion, the game is ready for:
+- Vercel deployment
+- Production monitoring
+- User testing
+- Public release
+- Maintenance and updates
+
+## ⚠️ CRITICAL REMINDERS
+- **FOCUS ON QUALITY**: Ensure all code is production-ready
+- **TEST THOROUGHLY**: Test with maximum load and edge cases
+- **DOCUMENT EVERYTHING**: Create comprehensive documentation
+- **OPTIMIZE PERFORMANCE**: Ensure smooth gameplay
+- **SECURE THE GAME**: Implement proper anti-cheat measures
+- **FOLLOW STRUCTURE**: Use the exact file structure defined in IMPLEMENTATION_PLAN.md

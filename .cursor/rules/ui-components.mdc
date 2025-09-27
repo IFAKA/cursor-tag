@@ -1,0 +1,347 @@
+---
+description: UI Components and Styling Rules - Always Applied
+globs: ["**/*.tsx", "**/*.css", "**/components/**/*"]
+alwaysApply: true
+---
+
+# UI Components and Styling Rules
+
+## 🎯 ALWAYS USE SHADCN/UI AND TAILWIND CSS
+
+### **MANDATORY UI COMPONENTS**
+- **USE** shadcn/ui components for all UI elements
+- **USE** Tailwind CSS for all styling
+- **AVOID** custom UI components when shadcn/ui exists
+- **AVOID** custom CSS when Tailwind classes exist
+- **FOLLOW** shadcn/ui patterns and conventions
+
+### **SHADCN/UI COMPONENT USAGE**
+```typescript
+// ✅ CORRECT - Use shadcn/ui components
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Toast, ToastProvider, ToastViewport } from "@/components/ui/toast";
+
+export const GameUI = () => {
+  return (
+    <Card className="w-full max-w-md">
+      <CardHeader>
+        <CardTitle>Game Status</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <Button variant="default" size="lg">
+          Start Game
+        </Button>
+        <Badge variant="secondary" className="ml-2">
+          Players: 5
+        </Badge>
+        <Progress value={75} className="w-full" />
+      </CardContent>
+    </Card>
+  );
+};
+
+// ❌ WRONG - Custom UI components
+export const CustomButton = ({ children, onClick }) => {
+  return (
+    <button 
+      onClick={onClick}
+      className="px-4 py-2 bg-blue-500 text-white rounded"
+    >
+      {children}
+    </button>
+  );
+};
+```
+
+### **TAILWIND CSS STYLING**
+```typescript
+// ✅ CORRECT - Use Tailwind classes
+export const GameContainer = () => {
+  return (
+    <div className="flex h-screen w-full items-center justify-center bg-gray-900">
+      <div className="relative h-[800px] w-[1200px] bg-black border-2 border-white rounded-lg shadow-2xl">
+        <GameCanvas />
+      </div>
+    </div>
+  );
+};
+
+// ✅ CORRECT - Responsive design with Tailwind
+export const ResponsiveWrapper = () => {
+  return (
+    <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4">
+      <div className="w-full max-w-6xl aspect-[3/2] bg-black border-2 border-white rounded-lg">
+        <GameCanvas />
+      </div>
+    </div>
+  );
+};
+
+// ❌ WRONG - Custom CSS when Tailwind exists
+export const GameContainer = () => {
+  return (
+    <div style={{ 
+      display: 'flex', 
+      height: '100vh', 
+      width: '100%',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: '#111827'
+    }}>
+      <GameCanvas />
+    </div>
+  );
+};
+```
+
+### **COMPONENT COMPOSITION**
+```typescript
+// ✅ CORRECT - Compose shadcn/ui components
+export const LobbyScreen = () => {
+  return (
+    <div className="flex h-screen bg-gray-900">
+      <div className="flex-1 flex items-center justify-center">
+        <Card className="w-full max-w-2xl">
+          <CardHeader>
+            <CardTitle className="text-2xl font-bold text-center">
+              Cursor Tag Game
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <PlayerList />
+            <div className="flex justify-center space-x-4">
+              <Button variant="default" size="lg">
+                Start Game
+              </Button>
+              <Button variant="outline" size="lg">
+                Settings
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// ❌ WRONG - Custom layout components
+export const CustomLobby = () => {
+  return (
+    <div className="lobby-container">
+      <div className="lobby-content">
+        <h1 className="lobby-title">Cursor Tag Game</h1>
+        <div className="lobby-actions">
+          <button className="btn-primary">Start Game</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+```
+
+### **RESPONSIVE DESIGN**
+```typescript
+// ✅ CORRECT - Responsive with Tailwind
+export const GameLayout = () => {
+  return (
+    <div className="min-h-screen bg-gray-900">
+      {/* Mobile First */}
+      <div className="block md:hidden">
+        <div className="p-4">
+          <Card>
+            <CardContent className="p-4">
+              <GameCanvas />
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+      
+      {/* Desktop */}
+      <div className="hidden md:flex items-center justify-center min-h-screen">
+        <div className="w-full max-w-6xl aspect-[3/2] bg-black border-2 border-white rounded-lg">
+          <GameCanvas />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ❌ WRONG - Fixed dimensions without responsive design
+export const GameLayout = () => {
+  return (
+    <div className="h-screen w-screen bg-gray-900">
+      <div className="h-[800px] w-[1200px] bg-black">
+        <GameCanvas />
+      </div>
+    </div>
+  );
+};
+```
+
+### **ANIMATION AND EFFECTS**
+```typescript
+// ✅ CORRECT - Tailwind animations
+export const AnimatedCursor = ({ isIt }: { isIt: boolean }) => {
+  return (
+    <div className={cn(
+      "w-4 h-4 rounded-full transition-all duration-300",
+      isIt 
+        ? "bg-red-500 animate-pulse scale-125 shadow-lg shadow-red-500/50" 
+        : "bg-blue-500 hover:scale-110"
+    )}>
+      {isIt && (
+        <div className="absolute -top-8 left-1/2 transform -translate-x-1/2">
+          <Badge variant="destructive" className="text-xs">
+            IT
+          </Badge>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ✅ CORRECT - Power-up animations
+export const PowerUpEffect = ({ type }: { type: PowerUpType }) => {
+  return (
+    <div className={cn(
+      "w-6 h-6 rounded-full animate-bounce",
+      type === 'clickRadius' && "bg-yellow-500 shadow-lg shadow-yellow-500/50",
+      type === 'invisibility' && "bg-purple-500 shadow-lg shadow-purple-500/50",
+      type === 'shield' && "bg-green-500 shadow-lg shadow-green-500/50"
+    )}>
+      <div className="w-full h-full rounded-full bg-white/20 animate-ping" />
+    </div>
+  );
+};
+```
+
+### **FORM COMPONENTS**
+```typescript
+// ✅ CORRECT - Use shadcn/ui form components
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+
+export const PlayerSettings = () => {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Player Settings</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="player-name">Player Name</Label>
+          <Input 
+            id="player-name" 
+            placeholder="Enter your name"
+            className="w-full"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="cursor-color">Cursor Color</Label>
+          <Input 
+            id="cursor-color" 
+            type="color"
+            className="w-full h-10"
+          />
+        </div>
+        <Button className="w-full">
+          Save Settings
+        </Button>
+      </CardContent>
+    </Card>
+  );
+};
+```
+
+### **TOAST NOTIFICATIONS**
+```typescript
+// ✅ CORRECT - Use shadcn/ui toast
+import { useToast } from "@/hooks/use-toast";
+
+export const GameNotifications = () => {
+  const { toast } = useToast();
+
+  const handleTag = () => {
+    toast({
+      title: "Tag Successful!",
+      description: "You tagged another player!",
+      variant: "default",
+    });
+  };
+
+  const handleMiss = () => {
+    toast({
+      title: "Miss!",
+      description: "Try again!",
+      variant: "destructive",
+    });
+  };
+
+  return (
+    <div>
+      <Button onClick={handleTag}>Tag Player</Button>
+      <Button onClick={handleMiss} variant="outline">Miss</Button>
+    </div>
+  );
+};
+```
+
+## 🚫 NEVER DO THESE
+
+### **UI ANTI-PATTERNS**
+- **DON'T** create custom UI components when shadcn/ui exists
+- **DON'T** use custom CSS when Tailwind classes exist
+- **DON'T** ignore responsive design principles
+- **DON'T** use inline styles instead of Tailwind classes
+- **DON'T** create custom form components when shadcn/ui exists
+- **DON'T** ignore accessibility guidelines
+- **DON'T** use deprecated CSS patterns
+
+### **STYLING ANTI-PATTERNS**
+- **DON'T** use CSS modules when Tailwind exists
+- **DON'T** use styled-components when Tailwind exists
+- **DON'T** ignore mobile-first design
+- **DON'T** use fixed dimensions without responsive design
+- **DON'T** ignore dark mode considerations
+
+## ✅ ALWAYS DO THESE
+
+### **MANDATORY PRACTICES**
+- **DO** use shadcn/ui components for all UI elements
+- **DO** use Tailwind CSS for all styling
+- **DO** follow responsive design principles
+- **DO** use proper component composition
+- **DO** implement accessibility features
+- **DO** use consistent spacing and typography
+- **DO** follow design system patterns
+- **DO** test on different screen sizes
+
+### **COMPONENT STANDARDS**
+- **DO** use proper TypeScript types for props
+- **DO** implement proper error boundaries
+- **DO** use React.memo for performance
+- **DO** follow naming conventions
+- **DO** implement proper accessibility
+- **DO** use consistent styling patterns
+
+## 🎯 SUCCESS METRICS
+
+### **UI QUALITY**
+- **CONSISTENT** - All components follow shadcn/ui patterns
+- **RESPONSIVE** - Works on all screen sizes
+- **ACCESSIBLE** - Proper ARIA labels and keyboard navigation
+- **PERFORMANT** - Smooth animations and transitions
+- **MAINTAINABLE** - Clean, readable component code
+
+### **STYLING EXCELLENCE**
+- **TAILWIND** - All styling uses Tailwind classes
+- **RESPONSIVE** - Mobile-first design approach
+- **CONSISTENT** - Consistent spacing and typography
+- **THEMED** - Proper dark/light mode support
+- **OPTIMIZED** - Minimal CSS bundle size
+
+**Remember: Always use shadcn/ui components and Tailwind CSS for consistent, accessible, and maintainable UI!**

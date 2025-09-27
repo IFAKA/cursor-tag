@@ -1,0 +1,233 @@
+---
+description: Core Development Rules - Always Applied Across All Phases
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# Core Development Rules - Always Applied
+
+## 🎯 PROJECT IDENTITY
+**Project**: Cursor Tag Game - Real-time multiplayer tag game where players are represented by their cursors
+**Tech Stack**: Next.js 14+, Socket.IO, TypeScript, Tailwind CSS, HTML5 Canvas
+**Architecture**: Full-stack Next.js app with Socket.IO for real-time communication
+
+## 📋 ALWAYS APPLY THESE RULES
+
+### 1. **PHASE BOUNDARIES ARE SACRED**
+- **NEVER** implement features from future phases
+- **ALWAYS** complete current phase before moving to next
+- **FOLLOW** the specific cursor rules for each phase
+- **VALIDATE** phase completion before proceeding
+- **RESPECT** the development timeline and scope
+
+### 2. **FILE STRUCTURE IS MANDATORY**
+- **ONLY** create files specified in IMPLEMENTATION_PLAN.md
+- **FOLLOW** the exact directory structure
+- **USE** the exact file names and locations
+- **MAINTAIN** proper import/export patterns
+- **KEEP** files in their designated directories
+
+### 3. **TYPESCRIPT IS REQUIRED**
+- **USE** TypeScript for ALL new files
+- **DEFINE** proper interfaces and types
+- **AVOID** `any` types - use specific types
+- **IMPLEMENT** strict type checking
+- **EXPORT** types from dedicated type files
+
+### 4. **CODE QUALITY STANDARDS**
+- **WRITE** clean, readable, maintainable code
+- **USE** meaningful variable and function names
+- **ADD** comments for complex logic
+- **FOLLOW** DRY principles
+- **IMPLEMENT** proper error handling
+
+### 5. **REACT BEST PRACTICES**
+- **USE** functional components with hooks
+- **IMPLEMENT** proper prop types
+- **USE** React.memo for performance optimization
+- **FOLLOW** React best practices
+- **IMPLEMENT** proper error boundaries
+
+### 6. **PERFORMANCE REQUIREMENTS**
+- **TARGET** 60fps rendering
+- **MAINTAIN** <100ms latency
+- **OPTIMIZE** memory usage
+- **MINIMIZE** network traffic
+- **IMPLEMENT** proper cleanup
+
+### 7. **SECURITY GUIDELINES**
+- **VALIDATE** all client inputs
+- **SANITIZE** user data
+- **IMPLEMENT** rate limiting
+- **PREVENT** injection attacks
+- **MONITOR** suspicious activity
+
+### 8. **TESTING REQUIREMENTS**
+- **TEST** each feature as you implement it
+- **VALIDATE** with multiple browser tabs
+- **VERIFY** real-time updates work
+- **CHECK** error handling works
+- **ENSURE** cross-browser compatibility
+
+### 9. **DOCUMENTATION STANDARDS**
+- **COMMENT** complex logic
+- **DOCUMENT** API interfaces
+- **MAINTAIN** README files
+- **UPDATE** type definitions
+- **KEEP** code self-documenting
+
+### 10. **ERROR HANDLING**
+- **IMPLEMENT** proper error boundaries
+- **HANDLE** connection failures gracefully
+- **PROVIDE** user-friendly error messages
+- **IMPLEMENT** retry mechanisms
+- **LOG** errors appropriately
+
+## 🚫 NEVER DO THESE
+
+### **FORBIDDEN ACTIVITIES**
+- **DON'T** implement features from future phases
+- **DON'T** skip phase validation
+- **DON'T** ignore error handling
+- **DON'T** skip testing
+- **DON'T** deviate from the plan
+- **DON'T** use `any` types
+- **DON'T** create files not in the plan
+- **DON'T** ignore performance requirements
+- **DON'T** skip security measures
+- **DON'T** forget cleanup
+
+### **CODE ANTI-PATTERNS**
+- **DON'T** use `any` types
+- **DON'T** ignore TypeScript errors
+- **DON'T** skip error handling
+- **DON'T** forget cleanup
+- **DON'T** ignore performance
+- **DON'T** skip validation
+- **DON'T** use deprecated patterns
+- **DON'T** ignore security
+
+## ✅ ALWAYS DO THESE
+
+### **MANDATORY PRACTICES**
+- **DO** follow the exact file structure
+- **DO** use TypeScript for all files
+- **DO** implement proper error handling
+- **DO** test each feature thoroughly
+- **DO** validate inputs properly
+- **DO** optimize for performance
+- **DO** follow security guidelines
+- **DO** maintain code quality
+- **DO** document complex logic
+- **DO** follow React best practices
+
+### **DEVELOPMENT WORKFLOW**
+- **READ** the phase-specific cursor rules
+- **FOLLOW** the implementation plan
+- **CREATE** only specified files
+- **IMPLEMENT** features in order
+- **TEST** each feature
+- **VALIDATE** phase completion
+- **MOVE** to next phase only when ready
+
+## 🎮 GAME-SPECIFIC RULES
+
+### **CORE GAME MECHANICS**
+- **MINIMUM** 3 players required
+- **MAXIMUM** 20 players per game
+- **TAG DISTANCE** 20px radius around cursor
+- **CLICK COOLDOWN** 500ms after being tagged
+- **AFK TIMEOUT** 30 seconds of inactivity
+- **NEW PLAYER RULE** New players become "it"
+
+### **TECHNICAL REQUIREMENTS**
+- **FPS** 60fps rendering target
+- **LATENCY** <100ms response time
+- **MEMORY** 50MB per server instance
+- **BANDWIDTH** 1KB/player/second
+- **UPTIME** 99.9% availability
+
+### **ARCHITECTURE CONSTRAINTS**
+- **NO DATABASE** - In-memory only
+- **NO AUTHENTICATION** - Simple join/play
+- **NO COMPLEX PERSISTENCE** - Session-only data
+- **NO MOBILE SUPPORT** - Desktop only
+- **NO COMPLEX SOCIAL** - Basic multiplayer only
+
+## 🔄 PHASE TRANSITION RULES
+
+### **BEFORE MOVING TO NEXT PHASE**
+- **VALIDATE** all current phase requirements
+- **TEST** all implemented features
+- **VERIFY** no future phase features exist
+- **ENSURE** code quality standards met
+- **CONFIRM** performance requirements met
+
+### **PHASE COMPLETION CHECKLIST**
+- [ ] All required files created
+- [ ] All features implemented
+- [ ] All tests passing
+- [ ] Performance targets met
+- [ ] Security measures in place
+- [ ] Documentation complete
+- [ ] Code quality standards met
+- [ ] No future phase features present
+
+## 🎯 SUCCESS METRICS
+
+### **CODE QUALITY**
+- **CLEAN** - Readable, maintainable code
+- **TYPED** - Proper TypeScript usage
+- **TESTED** - Comprehensive test coverage
+- **DOCUMENTED** - Clear documentation
+- **SECURE** - Proper security measures
+
+### **PERFORMANCE**
+- **SMOOTH** - 60fps rendering
+- **FAST** - <100ms latency
+- **EFFICIENT** - Optimized memory usage
+- **SCALABLE** - Handles maximum load
+- **STABLE** - Reliable operation
+
+### **FUNCTIONALITY**
+- **COMPLETE** - All features working
+- **ACCURATE** - Correct game mechanics
+- **RELIABLE** - Consistent behavior
+- **ACCESSIBLE** - User-friendly interface
+- **POLISHED** - Professional appearance
+
+## ⚠️ CRITICAL REMINDERS
+
+### **ALWAYS REMEMBER**
+- **FOLLOW** the phase boundaries strictly
+- **USE** the exact file structure specified
+- **IMPLEMENT** proper error handling
+- **TEST** each feature thoroughly
+- **DOCUMENT** your code properly
+- **MAINTAIN** code quality standards
+- **RESPECT** performance requirements
+- **ENSURE** security measures
+
+### **NEVER FORGET**
+- **PHASE BOUNDARIES** are sacred
+- **FILE STRUCTURE** is mandatory
+- **TYPESCRIPT** is required
+- **TESTING** is essential
+- **PERFORMANCE** is critical
+- **SECURITY** is important
+- **QUALITY** is non-negotiable
+- **DOCUMENTATION** is necessary
+
+## 🚀 DEVELOPMENT SUCCESS
+
+This project will be successful when:
+- **ALL PHASES** are completed according to specifications
+- **ALL FEATURES** work correctly and efficiently
+- **ALL TESTS** pass with comprehensive coverage
+- **ALL PERFORMANCE** targets are met
+- **ALL SECURITY** measures are in place
+- **ALL CODE** meets quality standards
+- **ALL DOCUMENTATION** is complete and accurate
+- **PRODUCTION** deployment is ready and stable
+
+**Remember: These rules apply to EVERY phase and EVERY file. Follow them religiously for project success!**

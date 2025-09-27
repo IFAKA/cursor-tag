@@ -1,0 +1,115 @@
+---
+description: Phase 1 - Basic Setup Rules for Cursor Tag Game
+globs: ["src/app/**/*", "src/lib/socket.ts", "src/server/socket/server.ts", "src/types/**/*", "src/hooks/useSocket.ts", "src/hooks/useMousePosition.ts", "src/components/Layout/GameContainer.tsx", "src/components/Game/GameCanvas.tsx"]
+alwaysApply: false
+---
+
+# Phase 1: Basic Setup - Cursor Rules
+
+## 🎯 PHASE 1 OBJECTIVE
+Establish project foundation, WebSocket connection, and basic cursor rendering. NO game logic, NO anti-cheat, NO power-ups.
+
+## ✅ ALLOWED ACTIVITIES
+- Create basic Next.js project structure
+- Set up Socket.IO client and server
+- Implement mouse position tracking
+- Render cursors on canvas
+- Test real-time cursor updates between browser tabs
+- Create basic TypeScript types
+- Set up Tailwind CSS
+- Configure project dependencies
+
+## ❌ FORBIDDEN ACTIVITIES
+- Implement any game logic (tag mechanics, player management)
+- Add anti-cheat systems
+- Create power-ups or special effects
+- Implement complex animations
+- Add player authentication or user management
+- Create lobby systems or game states
+- Add audio or sound effects
+- Implement responsive design beyond basic canvas
+
+## 📁 REQUIRED FILES TO CREATE
+1. `package.json` - Dependencies and scripts
+2. `next.config.js` - Next.js configuration  
+3. `tailwind.config.js` - Tailwind CSS configuration
+4. `tsconfig.json` - TypeScript configuration
+5. `src/app/layout.tsx` - Root layout component
+6. `src/app/page.tsx` - Main game page
+7. `src/app/globals.css` - Global styles
+8. `src/lib/socket.ts` - Socket.IO client setup
+9. `src/server/socket/server.ts` - Socket.IO server setup
+10. `src/app/api/socket/route.ts` - Socket API route
+11. `src/types/game.ts` - Basic game types
+12. `src/types/player.ts` - Player types
+13. `src/types/socket.ts` - Socket event types
+14. `src/components/Layout/GameContainer.tsx` - Game container
+15. `src/components/Game/GameCanvas.tsx` - Canvas component
+16. `src/hooks/useSocket.ts` - Socket connection hook
+17. `src/hooks/useMousePosition.ts` - Mouse tracking hook
+
+## 🎮 CORE FUNCTIONALITY
+- **Mouse Tracking**: Track mouse position and broadcast to server
+- **Cursor Rendering**: Render all player cursors on canvas
+- **Real-time Updates**: Cursors move in real-time across all clients
+- **Basic Styling**: Simple, clean cursor appearance
+
+## 🧪 SUCCESS CRITERIA
+- [ ] WebSocket connection established between client and server
+- [ ] Mouse position is tracked and sent to server
+- [ ] Server broadcasts cursor positions to all connected clients
+- [ ] Cursors render and move in real-time on all connected clients
+- [ ] Multiple browser tabs show synchronized cursor movement
+- [ ] Basic project structure is complete and functional
+
+## 🔧 TECHNICAL REQUIREMENTS
+- Use Next.js 14+ with App Router
+- Implement Socket.IO for real-time communication
+- Use HTML5 Canvas for cursor rendering
+- Use TypeScript for all new files
+- Use Tailwind CSS for styling
+- Follow the project structure defined in IMPLEMENTATION_PLAN.md
+
+## 🚫 STRICT BOUNDARIES
+- **NO GAME LOGIC**: Do not implement tag mechanics, player roles, or game states
+- **NO ANTI-CHEAT**: Do not implement any anti-cheat or validation systems
+- **NO POWER-UPS**: Do not create power-up systems or special effects
+- **NO COMPLEX ANIMATIONS**: Only basic cursor movement, no transformations or effects
+- **NO USER MANAGEMENT**: No player names, authentication, or user accounts
+- **NO GAME STATES**: No lobby, playing, paused, or ended states
+
+## 📋 DEVELOPMENT CHECKLIST
+- [ ] Initialize Next.js project with TypeScript
+- [ ] Install and configure Socket.IO
+- [ ] Create basic canvas component
+- [ ] Implement mouse position tracking
+- [ ] Set up Socket.IO server
+- [ ] Test real-time cursor updates
+- [ ] Verify multiple browser tabs work
+- [ ] Ensure cursors render correctly
+- [ ] Test WebSocket connection stability
+
+## 🎯 PHASE 1 COMPLETION
+Phase 1 is complete when:
+1. All required files are created and functional
+2. WebSocket connection works reliably
+3. Cursors render and move in real-time
+4. Multiple browser tabs show synchronized cursors
+5. Basic project structure is complete
+6. No game logic or advanced features are implemented
+
+## 🔄 NEXT PHASE PREPARATION
+After Phase 1 completion, you may proceed to Phase 2: Core Game Logic, which will implement:
+- Player management system
+- Tag mechanics
+- Basic anti-spam measures
+- Lobby system
+- AFK detection
+
+## ⚠️ CRITICAL REMINDERS
+- **STAY IN SCOPE**: Only implement basic setup and cursor rendering
+- **NO FEATURE CREEP**: Do not add features beyond Phase 1 requirements
+- **TEST THOROUGHLY**: Ensure WebSocket connection and cursor rendering work perfectly
+- **FOLLOW STRUCTURE**: Use the exact file structure defined in IMPLEMENTATION_PLAN.md
+- **TYPE SAFETY**: Use TypeScript for all new files
+- **CLEAN CODE**: Write clean, readable, and maintainable code
