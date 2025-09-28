@@ -16,16 +16,15 @@ export const ResponsiveWrapper: React.FC<ResponsiveWrapperProps> = ({
 }) => {
   return (
     <div className={`min-h-screen bg-gray-900 flex items-center justify-center ${className}`}>
-      {/* Responsive game area based on viewport size and aspect ratio */}
-      <div className="relative w-full h-full max-w-none max-h-none bg-black border-2 border-white rounded-lg shadow-2xl overflow-hidden" 
+      {/* Fixed game area - all players see identical 1200x800 area with letterboxing */}
+      <div className="relative bg-black border-2 border-white rounded-lg shadow-2xl overflow-hidden" 
            style={{
-             aspectRatio: '3/2',
-             width: 'min(100vw, 100vh * 1.5)',
-             height: 'min(100vh, 100vw / 1.5)',
+             width: '1200px',
+             height: '800px',
              maxWidth: '100vw',
              maxHeight: '100vh'
            }}>
-        {/* Game area container that fills the responsive container */}
+        {/* Game area container that fills the fixed container */}
         <div className="absolute inset-0 w-full h-full">
           {children}
         </div>

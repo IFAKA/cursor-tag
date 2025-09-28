@@ -9,6 +9,7 @@ import React, { useRef, useEffect, useCallback, useState } from 'react';
 import { Player } from '@/types/player';
 import { useUnifiedAnimation } from '@/hooks/useUnifiedAnimation';
 import { CONSTANTS } from '@/lib/constants';
+import { calculateScaling, virtualToScreen, screenToVirtual, scaleSize, ScalingContext } from '@/lib/scaling';
 // import { usePowerUps } from '@/hooks/usePowerUps'; // Using server power-ups now
 
 interface GameCanvasProps {
@@ -22,6 +23,7 @@ interface GameCanvasProps {
   onCanvasRef?: (ref: React.RefObject<HTMLCanvasElement>) => void;
   onPlayerClick?: (targetPosition: { x: number; y: number }) => void;
   onPowerUpClick?: (powerUpId: string, powerUpType: string, position: { x: number; y: number }) => void;
+  onScalingChange?: (scaling: ScalingContext | null) => void;
 }
 
 export const GameCanvas: React.FC<GameCanvasProps> = ({ 
@@ -34,14 +36,16 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   isConnected, 
   onCanvasRef,
   onPlayerClick,
-  onPowerUpClick
+  onPowerUpClick,
+  onScalingChange
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [canvasSize, setCanvasSize] = useState({ 
-    width: width || CONSTANTS.RENDERING.DEFAULT_CANVAS_WIDTH, 
-    height: height || CONSTANTS.RENDERING.DEFAULT_CANVAS_HEIGHT 
+    width: CONSTANTS.RENDERING.DEFAULT_CANVAS_WIDTH, 
+    height: CONSTANTS.RENDERING.DEFAULT_CANVAS_HEIGHT 
   });
+  const [scaling, setScaling] = useState<ScalingContext | null>(null);
   const [poofAnimations, setPoofAnimations] = useState<Array<{
     id: string;
     x: number;
@@ -91,7 +95,10 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   // Theme detection for image borders
   const getTheme = useCallback(() => {
     if (typeof window === 'undefined') return 'light';
-    return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      return 'dark';
+    }
+    return 'light';
   }, []);
   
 
@@ -186,20 +193,38 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     }
   }, [onCanvasRef]);
 
-  // Handle dynamic sizing based on container
+  // Notify parent when scaling changes
   useEffect(() => {
-    const updateCanvasSize = () => {
+    if (onScalingChange) {
+      onScalingChange(scaling);
+    }
+  }, [scaling, onScalingChange]);
+
+  // Calculate responsive scaling based on container size
+  useEffect(() => {
+    const updateScaling = () => {
       if (containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect();
-        setCanvasSize({ width: rect.width, height: rect.height });
+        const containerWidth = rect.width;
+        const containerHeight = rect.height;
+        
+        // Calculate scaling for responsive rendering
+        const newScaling = calculateScaling(containerWidth, containerHeight);
+        setScaling(newScaling);
+        
+        // Set canvas size to match container
+        setCanvasSize({ 
+          width: containerWidth, 
+          height: containerHeight 
+        });
       }
     };
 
-    updateCanvasSize();
-    window.addEventListener('resize', updateCanvasSize);
+    updateScaling();
+    window.addEventListener('resize', updateScaling);
     
     return () => {
-      window.removeEventListener('resize', updateCanvasSize);
+      window.removeEventListener('resize', updateScaling);
     };
   }, []);
 
@@ -224,13 +249,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     const handleMiss = (event: CustomEvent) => {
       const data = event.detail;
       console.log('MISS animation triggered:', data);
-      // Get click position from the miss event data
+      // Use clickPosition for miss animations (where the click happened)
       const clickX = data.clickPosition?.x || 600;
       const clickY = data.clickPosition?.y || 400;
       
       setMissAnimations(prev => [...prev, {
-        id: `miss-${Date.now()}`,
-        x: clickX, // At click position
+        id: `miss-${data.playerId}-${Date.now()}`, // Include player ID for uniqueness
+        x: clickX, // At click position where the miss occurred
         y: clickY,
         startTime: Date.now(),
       }]);
@@ -404,14 +429,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
   // Handle canvas click for tag attempts and power-up collection
   const handleCanvasClick = useCallback((event: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!hasJoinedGame) return;
+    if (!hasJoinedGame || !scaling) return;
 
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const rect = canvas.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
+    const screenX = event.clientX - rect.left;
+    const screenY = event.clientY - rect.top;
+    
+    // Convert screen coordinates to virtual coordinates
+    const { x, y } = screenToVirtual(screenX, screenY, scaling);
 
 
     // Check if current player is "it"
@@ -545,15 +573,58 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     ctx.fillText(icon, position.x, position.y);
   }, []);
 
+  // Render virtual screen border
+  const renderVirtualScreenBorder = useCallback((ctx: CanvasRenderingContext2D) => {
+    const theme = getTheme();
+    const borderColor = theme === 'dark' ? '#FFFFFF' : '#000000';
+    
+    console.log('Rendering virtual border:', { 
+      theme, 
+      borderColor, 
+      virtualWidth: CONSTANTS.RENDERING.VIRTUAL_WIDTH, 
+      virtualHeight: CONSTANTS.RENDERING.VIRTUAL_HEIGHT 
+    });
+    
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 5; // Much thicker for better visibility
+    ctx.setLineDash([]);
+    
+    // Draw border around the virtual world
+    ctx.strokeRect(0, 0, CONSTANTS.RENDERING.VIRTUAL_WIDTH, CONSTANTS.RENDERING.VIRTUAL_HEIGHT);
+    
+    // Add corner markers for better visual reference
+    const cornerSize = 12; // Larger corner markers
+    const corners = [
+      [0, 0], // Top-left
+      [CONSTANTS.RENDERING.VIRTUAL_WIDTH, 0], // Top-right
+      [0, CONSTANTS.RENDERING.VIRTUAL_HEIGHT], // Bottom-left
+      [CONSTANTS.RENDERING.VIRTUAL_WIDTH, CONSTANTS.RENDERING.VIRTUAL_HEIGHT] // Bottom-right
+    ];
+    
+    corners.forEach(([x, y]) => {
+      ctx.beginPath();
+      ctx.moveTo(x - cornerSize, y);
+      ctx.lineTo(x + cornerSize, y);
+      ctx.moveTo(x, y - cornerSize);
+      ctx.lineTo(x, y + cornerSize);
+      ctx.stroke();
+    });
+  }, [getTheme]);
+
   const renderFrame = useCallback(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !scaling) return;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     // Clear canvas
     ctx.clearRect(0, 0, canvasSize.width, canvasSize.height);
+    
+    // Set up scaling transform
+    ctx.save();
+    ctx.translate(scaling.offsetX, scaling.offsetY);
+    ctx.scale(scaling.scale, scaling.scale);
 
     // Render power-ups first (behind everything)
     powerUps.forEach(powerUp => {
@@ -601,7 +672,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     // Render game status overlay
     renderGameStatus(ctx);
     
-  }, [players, powerUps, canvasSize.width, canvasSize.height, currentPlayerId, hasJoinedGame, poofAnimations, missAnimations, powerUpCollectionAnimations, cooldownAnimations, stunAnimations, powerUpTimers, renderPowerUp, imageCacheVersion]);
+    // Render virtual screen border LAST (on top of everything)
+    renderVirtualScreenBorder(ctx);
+    
+    // Restore canvas transform
+    ctx.restore();
+    
+  }, [players, powerUps, currentPlayerId, hasJoinedGame, poofAnimations, missAnimations, powerUpCollectionAnimations, cooldownAnimations, stunAnimations, powerUpTimers, renderPowerUp, imageCacheVersion, scaling, canvasSize]);
 
   const renderPlayer = useCallback((ctx: CanvasRenderingContext2D, player: Player) => {
     const { position, color, isIt, clickCooldown, name, powerUps, stunned, slowed } = player;
@@ -878,29 +955,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   };
 
   const renderGameStatus = (ctx: CanvasRenderingContext2D) => {
-    // Only show waiting message when less than minimum players
-    if (players.length < CONSTANTS.GAME_MECHANICS.MIN_PLAYERS) {
-      // Set up text styling
-      ctx.font = 'bold 16px Arial, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-
-      const statusText = `Waiting for players (${players.length}/${CONSTANTS.GAME_MECHANICS.MIN_PLAYERS} minimum)`;
-      const statusX = canvasSize.width / 2;
-      const statusY = 40;
-
-      // Draw text
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(statusText, statusX, statusY);
-    }
-
     // Connection status indicator
     if (!isConnected) {
       ctx.font = '12px Arial, sans-serif';
       ctx.fillStyle = '#ef4444';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('Disconnected', canvasSize.width / 2, 40);
+      ctx.fillText('Disconnected', CONSTANTS.RENDERING.VIRTUAL_WIDTH / 2, 40);
     }
   };
 

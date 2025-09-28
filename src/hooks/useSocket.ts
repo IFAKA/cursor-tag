@@ -108,7 +108,7 @@ export const useSocket = () => {
       });
 
       // Handle miss feedback
-      socketInstance.on('game:miss', (data: { message: string; timestamp: number; clickPosition: { x: number; y: number } }) => {
+      socketInstance.on('game:miss', (data: { message: string; timestamp: number; clickPosition: { x: number; y: number }; position: { x: number; y: number }; playerId: string }) => {
         console.log('Miss event received:', data);
         // Emit a custom event for miss visual feedback
         window.dispatchEvent(new CustomEvent('player-miss', { detail: data }));

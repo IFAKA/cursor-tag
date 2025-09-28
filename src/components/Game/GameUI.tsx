@@ -150,7 +150,7 @@ export const GameUI: React.FC<GameUIProps> = ({
       {/* Game Status */}
       {gameStatus === 'waiting' && (
         <div className="absolute top-4 left-1/2 transform -translate-x-1/2 text-sm font-medium">
-          <div className="bg-yellow-500 dark:bg-yellow-600 text-white dark:text-gray-100 px-4 py-2 rounded-md">
+          <div className="text-black dark:text-white px-4 py-2">
             Waiting for players ({players.length}/3 minimum)
           </div>
         </div>

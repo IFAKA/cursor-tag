@@ -4,8 +4,10 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { screenToVirtual, clampToVirtualBounds } from '@/lib/scaling';
+import { CONSTANTS } from '@/lib/constants';
 
-export const useTouchPosition = (canvasRef?: React.RefObject<HTMLCanvasElement>, shouldTrack: boolean = true) => {
+export const useTouchPosition = (canvasRef?: React.RefObject<HTMLCanvasElement>, shouldTrack: boolean = true, scaling?: any) => {
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isTouching, setIsTouching] = useState(false);
 
@@ -38,39 +40,35 @@ export const useTouchPosition = (canvasRef?: React.RefObject<HTMLCanvasElement>,
     event.preventDefault();
     setIsTouching(false);
     
-    // When touch ends, the player stays at the last position
-    // This is the expected behavior for mobile tag games
+    // When touch ends, maintain the last position
+    // The position state already contains the last touch coordinates
+    // No need to reset or change the position
   }, [shouldTrack]);
 
   const updatePosition = useCallback((clientX: number, clientY: number) => {
-    if (canvasRef?.current) {
+    if (canvasRef?.current && scaling) {
       const canvas = canvasRef.current;
       const rect = canvas.getBoundingClientRect();
       
-      // Calculate position relative to canvas
-      let x = clientX - rect.left;
-      let y = clientY - rect.top;
+      // Calculate screen position relative to canvas
+      const screenX = clientX - rect.left;
+      const screenY = clientY - rect.top;
       
-      // Define cursor radius to ensure the entire cursor stays within bounds
-      const cursorRadius = 8; // Match the radius used in GameCanvas renderPlayer
+      // Convert to virtual coordinates using the same system as mouse
+      const virtualPos = screenToVirtual(screenX, screenY, scaling);
       
-      // Clamp coordinates to keep the entire cursor within canvas bounds
-      x = Math.max(cursorRadius, Math.min(x, canvas.width - cursorRadius));
-      y = Math.max(cursorRadius, Math.min(y, canvas.height - cursorRadius));
+      // Clamp to virtual world bounds
+      const clampedPos = clampToVirtualBounds(virtualPos.x, virtualPos.y);
       
-      setPosition({ x, y });
+      setPosition(clampedPos);
     } else {
-      // Fallback to global position with constraints
-      const cursorRadius = 8;
-      const maxX = window.innerWidth - cursorRadius;
-      const maxY = window.innerHeight - cursorRadius;
-      
-      const fallbackX = Math.max(cursorRadius, Math.min(clientX, maxX));
-      const fallbackY = Math.max(cursorRadius, Math.min(clientY, maxY));
-      
-      setPosition({ x: fallbackX, y: fallbackY });
+      // Fallback to center of virtual world
+      setPosition({ 
+        x: CONSTANTS.RENDERING.VIRTUAL_WIDTH / 2, 
+        y: CONSTANTS.RENDERING.VIRTUAL_HEIGHT / 2 
+      });
     }
-  }, [canvasRef]);
+  }, [canvasRef, scaling]);
 
   useEffect(() => {
     if (shouldTrack) {

@@ -100,10 +100,14 @@ export class GameManager {
     if (targetPlayer) {
       this.handleTag(socketId, targetPlayer.id);
     } else {
-      // Miss - could add visual feedback here in Phase 3
-      this.io.to(socketId).emit('game:miss', {
+      // Miss - broadcast to all players so everyone can see the animation
+      const player = this.gameState.players.get(socketId);
+      this.io.emit('game:miss', {
         message: 'Miss! Try again',
         timestamp: Date.now(),
+        clickPosition: targetPosition,
+        position: player?.position || { x: 0, y: 0 }, // Add position like cooldown events
+        playerId: socketId, // Include player ID so others know who missed
       });
     }
   }

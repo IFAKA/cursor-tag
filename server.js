@@ -437,10 +437,13 @@ const gameServer = {
             timestamp: now
           });
           
-          socket.emit('game:miss', {
+          // Broadcast miss event to all players so everyone can see the animation
+          io.emit('game:miss', {
             message: 'Miss! Try again',
             timestamp: Date.now(),
             clickPosition: data.targetPosition,
+            position: player.position, // Add position like cooldown events
+            playerId: socket.id, // Include player ID so others know who missed
           });
         }
       });

@@ -1,44 +1,41 @@
 /**
  * Custom hook for mouse position tracking
- * Phase 1: Basic cursor rendering and mouse tracking only
+ * Phase 3: Responsive coordinate system with virtual coordinates
  */
 
 import { useState, useEffect, useCallback } from 'react';
+import { screenToVirtual, clampToVirtualBounds } from '@/lib/scaling';
+import { CONSTANTS } from '@/lib/constants';
 
-export const useMousePosition = (canvasRef?: React.RefObject<HTMLCanvasElement>, shouldTrack: boolean = true) => {
+export const useMousePosition = (canvasRef?: React.RefObject<HTMLCanvasElement>, shouldTrack: boolean = true, scaling?: any) => {
   const [position, setPosition] = useState({ x: 0, y: 0 });
 
   const handleMouseMove = useCallback((event: MouseEvent) => {
     if (!shouldTrack) return; // Don't track if shouldTrack is false
     
-    if (canvasRef?.current) {
+    if (canvasRef?.current && scaling) {
       const canvas = canvasRef.current;
       const rect = canvas.getBoundingClientRect();
       
-      // Calculate position relative to canvas
-      let x = event.clientX - rect.left;
-      let y = event.clientY - rect.top;
+      // Calculate screen position relative to canvas
+      const screenX = event.clientX - rect.left;
+      const screenY = event.clientY - rect.top;
       
-      // Define cursor radius to ensure the entire cursor stays within bounds
-      const cursorRadius = 8; // Match the radius used in GameCanvas renderPlayer
+      // Convert to virtual coordinates
+      const virtualPos = screenToVirtual(screenX, screenY, scaling);
       
-      // Clamp coordinates to keep the entire cursor within canvas bounds
-      x = Math.max(cursorRadius, Math.min(x, canvas.width - cursorRadius));
-      y = Math.max(cursorRadius, Math.min(y, canvas.height - cursorRadius));
+      // Clamp to virtual world bounds
+      const clampedPos = clampToVirtualBounds(virtualPos.x, virtualPos.y);
       
-      setPosition({ x, y });
+      setPosition(clampedPos);
     } else {
-      // Fallback to global position with constraints
-      const cursorRadius = 8;
-      const maxX = window.innerWidth - cursorRadius;
-      const maxY = window.innerHeight - cursorRadius;
-      
-      const fallbackX = Math.max(cursorRadius, Math.min(event.clientX, maxX));
-      const fallbackY = Math.max(cursorRadius, Math.min(event.clientY, maxY));
-      
-      setPosition({ x: fallbackX, y: fallbackY });
+      // Fallback to center of virtual world
+      setPosition({ 
+        x: CONSTANTS.RENDERING.VIRTUAL_WIDTH / 2, 
+        y: CONSTANTS.RENDERING.VIRTUAL_HEIGHT / 2 
+      });
     }
-  }, [canvasRef, shouldTrack]);
+  }, [canvasRef, shouldTrack, scaling]);
 
   useEffect(() => {
     if (shouldTrack) {

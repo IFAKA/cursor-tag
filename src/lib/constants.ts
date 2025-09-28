@@ -51,7 +51,11 @@ export const GAME_MECHANICS = {
 // ============================================================================
 
 export const RENDERING = {
-  // Canvas dimensions
+  // Virtual game world dimensions (always the same)
+  VIRTUAL_WIDTH: 1200,
+  VIRTUAL_HEIGHT: 800,
+  
+  // Canvas dimensions (will be scaled based on screen)
   DEFAULT_CANVAS_WIDTH: 1200,
   DEFAULT_CANVAS_HEIGHT: 800,
   
@@ -177,9 +181,7 @@ export const PERFORMANCE = {
 // ============================================================================
 
 export const UI = {
-  // Screen size warnings
-  MIN_SCREEN_WIDTH: 1024,
-  MIN_SCREEN_HEIGHT: 600,
+  // Responsive design - no minimum screen size requirements
   
   // Lobby UI
   LOBBY_PADDING: 4,
