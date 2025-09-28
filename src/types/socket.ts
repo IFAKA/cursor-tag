@@ -87,6 +87,8 @@ export interface MissData {
   message: string;
   timestamp: number;
   clickPosition: Position;
+  position: Position;
+  playerId: string;
 }
 
 export interface PowerUpCollectedData {

@@ -6,6 +6,9 @@
 
 import { GameContainer } from '@/components/Layout/GameContainer';
 
+// Disable static generation for this real-time game
+export const dynamic = 'force-dynamic';
+
 export default function Home() {
   return <GameContainer />;
 }

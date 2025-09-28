@@ -118,3 +118,84 @@ a {
     color-scheme: dark;
   }
 }
+
+/* Force landscape orientation on mobile devices */
+@media (max-width: 768px) and (orientation: portrait) {
+  .landscape-prompt {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.9);
+    z-index: 9999;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    text-align: center;
+    padding: 2rem;
+  }
+  
+  .landscape-prompt h2 {
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  
+  .landscape-prompt p {
+    font-size: 1rem;
+    margin-bottom: 2rem;
+  }
+  
+  .landscape-prompt .phone-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    animation: rotate 2s ease-in-out infinite;
+  }
+  
+  @keyframes rotate {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(90deg); }
+  }
+}
+
+/* Hide landscape prompt when in landscape */
+@media (max-width: 768px) and (orientation: landscape) {
+  .landscape-prompt {
+    display: none;
+  }
+}
+
+/* Additional mobile optimizations */
+@media (max-width: 768px) {
+  /* Prevent zoom on input focus */
+  input, textarea, select {
+    font-size: 16px;
+  }
+  
+  /* Optimize touch targets */
+  button, .cursor {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  /* Prevent text selection on game elements */
+  .game-canvas, .cursor {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  
+  /* Prevent context menu on long press */
+  .game-canvas {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    -khtml-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+  }
+}

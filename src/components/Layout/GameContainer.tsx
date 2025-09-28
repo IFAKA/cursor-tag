@@ -9,6 +9,7 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { GameCanvas } from "@/components/Game/GameCanvas";
 import { GameUI } from "@/components/Game/GameUI";
+import { ResponsiveWrapper } from "@/components/Layout/ResponsiveWrapper";
 import { useSocket } from "@/hooks/useSocket";
 import { useMousePosition } from "@/hooks/useMousePosition";
 import { useTouchPosition } from "@/hooks/useTouchPosition";
@@ -323,46 +324,46 @@ export const GameContainer: React.FC = () => {
   }, [playTagSound, playMissSound, playPowerUpSound]);
 
   return (
-    <div
-      className={`min-h-screen w-full bg-white dark:bg-gray-900 ${
-        hasStarted ? "cursor-none" : "cursor-default"
-      }`}
-    >
-
-      {/* Responsive Game Area - Scales to fit screen while maintaining 16:9 aspect ratio */}
-      <div 
-        className={`relative bg-black rounded-lg transition-all duration-300 ${
-          hasStarted ? "blur-0 cursor-none" : "blur-sm cursor-default"
+    <ResponsiveWrapper>
+      <div
+        className={`min-h-screen w-full bg-white dark:bg-gray-900 ${
+          hasStarted ? "cursor-none" : "cursor-default"
         }`}
-        style={{
-          width: '100vw',
-          height: '100vh',
-          maxWidth: '100vw',
-          maxHeight: '100vh',
-          aspectRatio: '3/2', // 16:9 aspect ratio
-          margin: '0 auto'
-        }}
       >
-        <GameCanvas
-          width={0} // Will be calculated responsively
-          height={0} // Will be calculated responsively
-          players={players}
-          powerUps={powerUps}
-          currentPlayerId={selfId || undefined}
-          hasJoinedGame={hasStarted}
-          isConnected={isConnected}
-          onCanvasRef={setCanvasRef}
-          onPlayerClick={handlePlayerClick}
-          onPowerUpClick={handlePowerUpClick}
-          onScalingChange={setScaling}
-        />
-                <GameUI
-                  players={players}
-                  currentPlayerId={selfId || undefined}
-                  gameStatus={players.length >= 3 ? "playing" : "waiting"}
-                  isConnected={isConnected}
-                />
-      </div>
+        {/* Responsive Game Area - Scales to fit screen while maintaining 16:9 aspect ratio */}
+        <div 
+          className={`relative bg-black rounded-lg transition-all duration-300 ${
+            hasStarted ? "blur-0 cursor-none" : "blur-sm cursor-default"
+          }`}
+          style={{
+            width: '100vw',
+            height: '100vh',
+            maxWidth: '100vw',
+            maxHeight: '100vh',
+            aspectRatio: '3/2', // 16:9 aspect ratio
+            margin: '0 auto'
+          }}
+        >
+          <GameCanvas
+            width={0} // Will be calculated responsively
+            height={0} // Will be calculated responsively
+            players={players}
+            powerUps={powerUps}
+            currentPlayerId={selfId || undefined}
+            hasJoinedGame={hasStarted}
+            isConnected={isConnected}
+            onCanvasRef={setCanvasRef}
+            onPlayerClick={handlePlayerClick}
+            onPowerUpClick={handlePowerUpClick}
+            onScalingChange={setScaling}
+          />
+          <GameUI
+            players={players}
+            currentPlayerId={selfId || undefined}
+            gameStatus={players.length >= 3 ? "playing" : "waiting"}
+            isConnected={isConnected}
+          />
+        </div>
 
       {/* AFK Warning with Quick Fade Animation */}
       {afkWarning && (
@@ -741,6 +742,7 @@ export const GameContainer: React.FC = () => {
             </div>
           </div>
       ) : null}
-    </div>
+      </div>
+    </ResponsiveWrapper>
   );
 };

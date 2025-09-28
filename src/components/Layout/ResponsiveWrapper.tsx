@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import { LandscapePrompt } from './LandscapePrompt';
 
 interface ResponsiveWrapperProps {
   children: React.ReactNode;
@@ -16,18 +17,12 @@ export const ResponsiveWrapper: React.FC<ResponsiveWrapperProps> = ({
 }) => {
   return (
     <div className={`min-h-screen bg-gray-900 flex items-center justify-center ${className}`}>
-      {/* Fixed game area - all players see identical 1200x800 area with letterboxing */}
-      <div className="relative bg-black border-2 border-white rounded-lg shadow-2xl overflow-hidden" 
-           style={{
-             width: '1200px',
-             height: '800px',
-             maxWidth: '100vw',
-             maxHeight: '100vh'
-           }}>
-        {/* Game area container that fills the fixed container */}
-        <div className="absolute inset-0 w-full h-full">
-          {children}
-        </div>
+      {/* Landscape prompt for mobile portrait mode */}
+      <LandscapePrompt />
+      
+      {/* Game content wrapper */}
+      <div className="relative w-full h-full">
+        {children}
       </div>
     </div>
   );

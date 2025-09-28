@@ -41,7 +41,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [canvasSize, setCanvasSize] = useState({ 
+  const [canvasSize, setCanvasSize] = useState<{ width: number; height: number }>({ 
     width: CONSTANTS.RENDERING.DEFAULT_CANVAS_WIDTH, 
     height: CONSTANTS.RENDERING.DEFAULT_CANVAS_HEIGHT 
   });
