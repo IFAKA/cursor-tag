@@ -94,6 +94,8 @@ export const useSocket = () => {
 
     socketInstance.on('game:player_joined', (data) => {
       console.log('Player joined:', data.player);
+      // Play subtle join sound
+      window.dispatchEvent(new CustomEvent('player-joined', { detail: data }));
     });
 
     socketInstance.on('game:player_left', (data) => {
@@ -107,18 +109,25 @@ export const useSocket = () => {
         window.dispatchEvent(new CustomEvent('player-poof', { detail: data }));
       });
 
+      // Handle tagged events
+      socketInstance.on('game:tagged', (data: { newItPlayer: string; taggedPlayer: string; taggerPlayer: string; timestamp: number }) => {
+        console.log('Tagged event received:', data);
+        // Emit a custom event for tagged visual feedback
+        window.dispatchEvent(new CustomEvent('game:tagged', { detail: data }));
+      });
+
       // Handle miss feedback
       socketInstance.on('game:miss', (data: { message: string; timestamp: number; clickPosition: { x: number; y: number }; position: { x: number; y: number }; playerId: string }) => {
         console.log('Miss event received:', data);
         // Emit a custom event for miss visual feedback
-        window.dispatchEvent(new CustomEvent('player-miss', { detail: data }));
+        window.dispatchEvent(new CustomEvent('game:miss', { detail: data }));
       });
 
       // Handle power-up collection
       socketInstance.on('game:powerup_collected', (data: { powerUpId: string; playerId: string; powerUpType: string; timestamp: number }) => {
         console.log('Power-up collected:', data);
         // Emit a custom event for power-up collection visual feedback
-        window.dispatchEvent(new CustomEvent('powerup-collected', { detail: data }));
+        window.dispatchEvent(new CustomEvent('powerup:collected', { detail: data }));
       });
 
       // Handle cooldown events

@@ -1,12 +1,31 @@
 /**
  * Custom server for Socket.IO integration with Next.js
  * Phase 2: Core game logic, player management, and tag mechanics
+ * Phase 3: Enhanced with Time-Based Rounds system
  */
 
 const { createServer } = require('http');
 const { parse } = require('url');
 const next = require('next');
 const { Server } = require('socket.io');
+const { SessionManager } = require('./src/server/session/sessionManager.js');
+
+// Helper function to convert minutes to milliseconds
+function minutesToMs(minutes) {
+  return minutes * 60 * 1000;
+}
+
+// Helper function to convert seconds to milliseconds
+function secondsToMs(seconds) {
+  return seconds * 1000;
+}
+
+// Game constants (inline to avoid TypeScript import issues)
+const GAME_CONFIG = {
+  TOTAL_ROUNDS: 1, // Maximum rounds per game
+  ROUND_DURATION: secondsToMs(10), // 1 minute per round
+  BREAK_DURATION: secondsToMs(10), // 10 seconds between rounds
+};
 
 // Power-up duration function
 function getPowerUpDuration(powerUpType) {
@@ -36,12 +55,30 @@ const gameServer = {
       transports: ['websocket'],
     });
 
-    // Phase 2 game state
+    // Initialize session manager
+    const sessionManager = new SessionManager(io);
+
+    // Phase 2 game state (legacy - will be replaced by session system)
     const players = new Map();
     const powerUps = new Map();
     let itPlayerId = null;
     let gameStatus = 'waiting';
     let lastPowerUpCollectionTime = 0;
+
+    // Phase 3: Round system state
+    let roundState = {
+      roundNumber: 1,
+      startTime: Date.now(),
+      endTime: Date.now() + (1 * 60 * 1000), // 1 minute
+      duration: 1 * 60 * 1000,
+      status: 'waiting',
+      winner: null,
+      statistics: [],
+      breakTimeRemaining: 0,
+    };
+    let roundTimer = null;
+    let breakTimer = null;
+    let playerStats = new Map();
 
     // Movement validation function
     function detectErraticMovement(movementHistory) {
@@ -84,8 +121,397 @@ const gameServer = {
       return isHighVariance || isJittery || isTooFast;
     }
 
+    // Phase 3: Round system functions
+    function initializePlayerStats() {
+      playerStats.clear();
+      players.forEach((player, playerId) => {
+        playerStats.set(playerId, {
+          playerId,
+          playerName: player.name,
+          timeAsIt: 0,
+          tagsMade: 0,
+          powerUpsCollected: 0,
+          joinTime: Date.now(),
+          isWinner: false,
+          rank: 0,
+        });
+      });
+    }
+
+    function startRound() {
+      if (roundState.status === 'active') return;
+      
+      // Check minimum players requirement
+      if (players.size < 3) {
+        console.log(`⏸️ Not enough players to start round. Need 3, have ${players.size}`);
+        roundState.status = 'waiting';
+        return;
+      }
+      
+      roundState = {
+        roundNumber: roundState.roundNumber,
+        startTime: Date.now(),
+        endTime: Date.now() + GAME_CONFIG.ROUND_DURATION,
+        duration: GAME_CONFIG.ROUND_DURATION,
+        status: 'active',
+        winner: null,
+        statistics: [],
+        breakTimeRemaining: 0,
+        totalRounds: GAME_CONFIG.TOTAL_ROUNDS,
+        isFinalRound: roundState.roundNumber >= GAME_CONFIG.TOTAL_ROUNDS,
+      };
+
+      initializePlayerStats();
+      
+      // Start round timer
+      if (roundTimer) clearTimeout(roundTimer);
+      roundTimer = setTimeout(() => {
+        endRound();
+      }, GAME_CONFIG.ROUND_DURATION);
+
+      // Schedule warnings for 1-minute rounds
+      // 30-second warning - REMOVED (no sound)
+
+      // 10-second warning - One sound per second for 10 seconds (50-59s)
+      for (let i = 10; i >= 1; i--) {
+        setTimeout(() => {
+          if (roundState.status === 'active') {
+            io.emit('round:warning', {
+              type: '10s',
+              remaining: i,
+              message: `${i} seconds remaining!`,
+              timestamp: Date.now(),
+            });
+          }
+        }, (GAME_CONFIG.ROUND_DURATION - (10 - i) * 1000)); // 10-second warning
+      }
+
+      // 5-second warning - One sound per second for 5 seconds (55-59s)
+      // This overlaps with the last 5 seconds of the 10s warning
+      for (let i = 5; i >= 1; i--) {
+        setTimeout(() => {
+          if (roundState.status === 'active') {
+            io.emit('round:warning', {
+              type: 'final',
+              remaining: i,
+              message: `${i} seconds remaining!`,
+              timestamp: Date.now(),
+            });
+          }
+        }, (GAME_CONFIG.ROUND_DURATION - (5 - i) * 1000)); // 5-second warning
+      }
+
+      // Broadcast round start
+      io.emit('round:start', {
+        roundNumber: roundState.roundNumber,
+        startTime: roundState.startTime,
+        duration: roundState.duration,
+        players: Array.from(players.values()),
+        timestamp: Date.now(),
+      });
+
+      console.log(`🎮 Round ${roundState.roundNumber} started`);
+    }
+
+    function endRound() {
+      if (roundState.status !== 'active') return;
+
+      roundState.status = 'finished';
+      roundState.endTime = Date.now();
+
+      // Calculate winner
+      const winner = calculateWinner();
+      if (winner) {
+        roundState.winner = winner.playerId;
+        const winnerStats = playerStats.get(winner.playerId);
+        if (winnerStats) {
+          winnerStats.isWinner = true;
+        }
+      }
+
+      // Rank players
+      rankPlayers();
+
+      // Clear timers
+      if (roundTimer) {
+        clearTimeout(roundTimer);
+        roundTimer = null;
+      }
+
+      // Check if this was the final round
+      if (roundState.roundNumber >= GAME_CONFIG.TOTAL_ROUNDS) {
+        console.log(`🎯 Final round ${roundState.roundNumber} completed - ending game`);
+        // End the game
+        endGame();
+        return;
+      }
+
+      // Broadcast round end
+      io.emit('round:end', {
+        roundNumber: roundState.roundNumber,
+        winner: winner || null,
+        statistics: Array.from(playerStats.values()),
+        duration: roundState.duration,
+        timestamp: Date.now(),
+      });
+
+      // Start break period
+      startBreak();
+
+      console.log(`🏆 Round ${roundState.roundNumber} ended. Winner: ${winner?.playerName || 'None'}`);
+    }
+
+    function calculateWinner() {
+      const stats = Array.from(playerStats.values());
+      if (stats.length === 0) return null;
+
+      // Sort by time as "it" (ascending - least time wins)
+      stats.sort((a, b) => {
+        if (a.timeAsIt !== b.timeAsIt) {
+          return a.timeAsIt - b.timeAsIt;
+        }
+        // Removed tags made tie-breaker as requested
+        return a.joinTime - b.joinTime;
+      });
+
+      return stats[0];
+    }
+
+    function rankPlayers() {
+      const stats = Array.from(playerStats.values());
+      stats.sort((a, b) => {
+        if (a.timeAsIt !== b.timeAsIt) {
+          return a.timeAsIt - b.timeAsIt;
+        }
+        // Removed tags made tie-breaker as requested
+        return a.joinTime - b.joinTime;
+      });
+
+      stats.forEach((stat, index) => {
+        stat.rank = index + 1;
+      });
+    }
+
+    function startBreak() {
+      roundState.status = 'break';
+      roundState.breakTimeRemaining = GAME_CONFIG.BREAK_DURATION;
+
+      if (breakTimer) clearTimeout(breakTimer);
+      breakTimer = setTimeout(() => {
+        // Check if we have enough players before starting new round
+        if (players.size >= 3) {
+          startNewRound();
+        } else {
+          console.log(`⏸️ Not enough players for new round. Need 3, have ${players.size}. Waiting...`);
+          roundState.status = 'waiting';
+        }
+      }, GAME_CONFIG.BREAK_DURATION);
+
+      io.emit('round:break', {
+        breakTimeRemaining: roundState.breakTimeRemaining,
+        nextRoundIn: GAME_CONFIG.BREAK_DURATION / 1000,
+        timestamp: Date.now(),
+      });
+    }
+
+    function startNewRound() {
+      roundState.roundNumber++;
+      startRound();
+    }
+
+    function endGame() {
+      console.log('🎉 Game Complete! All 1 round finished.');
+      
+      // Set game end status
+      roundState.status = 'gameEnd';
+      
+      // Broadcast the updated round state to clients
+      io.emit('round:new', {
+        roundNumber: roundState.roundNumber,
+        startTime: roundState.startTime,
+        duration: roundState.duration,
+        status: roundState.status,
+        totalRounds: GAME_CONFIG.TOTAL_ROUNDS,
+        isFinalRound: true,
+        timestamp: Date.now(),
+      });
+      
+      // Clear ALL timers to prevent any remaining countdowns
+      if (roundTimer) {
+        clearTimeout(roundTimer);
+        roundTimer = null;
+        console.log('🛑 Round timer cleared');
+      }
+      if (breakTimer) {
+        clearTimeout(breakTimer);
+        breakTimer = null;
+        console.log('🛑 Break timer cleared');
+      }
+      
+      // Clear any remaining warning timers
+      console.log('🛑 All timers cleared - game ended');
+      
+      // Calculate overall winner (player with least total time as "it")
+      const playerTotals = new Map();
+      const allRoundStats = []; // This would need to be tracked across rounds
+      
+      // For now, use current round stats as final stats
+      const finalStats = Array.from(playerStats.values()).map(stat => ({
+        playerId: stat.playerId,
+        playerName: stat.playerName,
+        totalTimeAsIt: stat.timeAsIt,
+        totalTagsMade: stat.tagsMade,
+        totalPowerUpsCollected: stat.powerUpsCollected,
+        roundsWon: stat.isWinner ? 1 : 0,
+        averageRank: stat.rank,
+        finalRank: stat.rank,
+        isOverallWinner: stat.isWinner,
+      }));
+      
+      // Sort by total time as "it" (ascending)
+      finalStats.sort((a, b) => a.totalTimeAsIt - b.totalTimeAsIt);
+      finalStats.forEach((stat, index) => {
+        stat.finalRank = index + 1;
+        stat.isOverallWinner = index === 0;
+      });
+      
+      const overallWinner = finalStats[0];
+      
+      const gameEndData = {
+        overallWinner: {
+          playerId: overallWinner.playerId,
+          playerName: overallWinner.playerName,
+          timeAsIt: overallWinner.totalTimeAsIt,
+          tagsMade: overallWinner.totalTagsMade,
+          powerUpsCollected: overallWinner.totalPowerUpsCollected,
+          joinTime: 0,
+          isWinner: true,
+          rank: 1,
+        },
+        finalRankings: finalStats,
+        totalRounds: GAME_CONFIG.TOTAL_ROUNDS,
+        gameDuration: Date.now() - roundState.startTime,
+        totalTags: finalStats.reduce((sum, stat) => sum + stat.totalTagsMade, 0),
+        totalPowerUps: finalStats.reduce((sum, stat) => sum + stat.totalPowerUpsCollected, 0),
+      };
+      
+      // Broadcast game end
+      io.emit('game:end', {
+        gameEndData,
+        finalStats,
+        timestamp: Date.now(),
+      });
+      
+      console.log(`🏆 Overall Winner: ${overallWinner.playerName}`);
+    }
+
+    function updatePlayerStats() {
+      if (roundState.status !== 'active') return;
+      
+      // Check if we still have enough players during the round
+      if (players.size < 3) {
+        console.log(`⏸️ Not enough players during round. Need 3, have ${players.size}. Ending round.`);
+        endRound();
+        return;
+      }
+      
+      const currentTime = Date.now();
+      playerStats.forEach((stats, playerId) => {
+        const player = players.get(playerId);
+        if (player && player.isIt) {
+          stats.timeAsIt += 100; // Update every 100ms
+        }
+      });
+    }
+
+    // Start stats update interval
+    setInterval(updatePlayerStats, 100);
+
     io.on('connection', (socket) => {
       console.log(`Player connected: ${socket.id}`);
+
+      // Session-based event handlers
+      socket.on('lobby:sessions_request', () => {
+        const sessions = sessionManager.getAvailableSessions();
+        const stats = sessionManager.getSessionStats();
+        socket.emit('lobby:sessions_list', { sessions, stats });
+      });
+
+      socket.on('session:create', (data) => {
+        const { playerName, sessionName, isPrivate } = data;
+        const player = {
+          id: socket.id,
+          name: playerName,
+          position: { x: 600, y: 400 },
+          color: `hsl(${Math.random() * 360}, 70%, 50%)`,
+          isIt: false,
+          lastActivity: Date.now(),
+          slowMultiplier: 1,
+          stunEndTime: 0,
+          powerUps: { clickRadius: false, invisibility: false, shield: false },
+        };
+        
+        const sessionId = sessionManager.createSession(player, sessionName, isPrivate);
+        socket.emit('session:created', { sessionId });
+        
+        // Broadcast updated sessions list
+        const sessions = sessionManager.getAvailableSessions();
+        const stats = sessionManager.getSessionStats();
+        io.emit('lobby:sessions_update', { sessions, stats });
+      });
+
+      socket.on('session:join', (data) => {
+        const { sessionId, playerName } = data;
+        const player = {
+          id: socket.id,
+          name: playerName,
+          position: { x: 600, y: 400 },
+          color: `hsl(${Math.random() * 360}, 70%, 50%)`,
+          isIt: false,
+          lastActivity: Date.now(),
+          slowMultiplier: 1,
+          stunEndTime: 0,
+          powerUps: { clickRadius: false, invisibility: false, shield: false },
+        };
+        
+        const success = sessionManager.joinSession(sessionId, player);
+        if (success) {
+          socket.emit('session:joined', { sessionId });
+          
+          // Add player to main game system (integrate with existing logic)
+          players.set(socket.id, player);
+          
+          // Broadcast to session players
+          const session = sessionManager.getSession(sessionId);
+          if (session) {
+            sessionManager.broadcastToSession(sessionId, 'game:state', {
+              players: Array.from(session.players.values()),
+              powerUps: Array.from(session.powerUps.values()),
+              itPlayerId: session.itPlayerId,
+              gameStatus: session.gameStatus,
+              timestamp: Date.now(),
+            });
+          }
+          
+          // Broadcast updated sessions list
+          const sessions = sessionManager.getAvailableSessions();
+          const stats = sessionManager.getSessionStats();
+          io.emit('lobby:sessions_update', { sessions, stats });
+        } else {
+          socket.emit('session:join_failed', { reason: 'Session not found or full' });
+        }
+      });
+
+      socket.on('session:leave', () => {
+        const sessionId = sessionManager.leaveSession(socket.id);
+        if (sessionId) {
+          socket.emit('session:left', { sessionId });
+          // Broadcast updated sessions list
+          const sessions = sessionManager.getAvailableSessions();
+          const stats = sessionManager.getSessionStats();
+          io.emit('lobby:sessions_update', { sessions, stats });
+        }
+      });
 
       // Handle player join with validation
       socket.on('player:join', (data) => {
@@ -148,6 +574,11 @@ const gameServer = {
 
         // Update game status
         gameStatus = players.size >= 3 ? 'playing' : 'waiting';
+        
+        // Phase 3: Start round system when game starts
+        if (gameStatus === 'playing' && roundState.status === 'waiting') {
+          startRound();
+        }
 
         // Notify all clients
         io.emit('game:player_joined', {
@@ -199,10 +630,19 @@ const gameServer = {
         // Detect erratic movement patterns
         const isErratic = detectErraticMovement(player.movementHistory);
         
-        // Apply slow effect if player is slowed
-        let slowMultiplier = 1;
+        // Dynamic speed based on player count for age-appropriate gameplay
+        const getDynamicSpeedMultiplier = (playerCount) => {
+          if (playerCount <= 5) return 0.80;  // 80% - More intimate, faster for smaller groups
+          if (playerCount <= 10) return 0.75; // 75% - Balanced for medium groups
+          return 0.70; // 70% - Slower for larger, more chaotic groups
+        };
+        
+        const BASE_SPEED_MULTIPLIER = getDynamicSpeedMultiplier(players.size);
+        
+        // Apply slow effect if player is slowed (on top of base speed)
+        let slowMultiplier = BASE_SPEED_MULTIPLIER;
         if (player.slowed && player.slowEndTime && Date.now() < player.slowEndTime) {
-          slowMultiplier = player.slowMultiplier || 0.5; // 50% speed
+          slowMultiplier = BASE_SPEED_MULTIPLIER * (player.slowMultiplier || 0.5); // Base speed * slow effect
         }
         
         if (isErratic) {
@@ -212,7 +652,7 @@ const gameServer = {
           }
           player.movementPenalty = Math.min(player.movementPenalty + 0.05, 0.8); // Max 80% slowdown (slower accumulation)
           
-          // Apply penalty to movement (combined with slow effect)
+          // Apply penalty to movement (combined with slow effect and base speed)
           const penaltyFactor = (1 - player.movementPenalty) * slowMultiplier;
           const adjustedX = player.position.x + (data.position.x - player.position.x) * penaltyFactor;
           const adjustedY = player.position.y + (data.position.y - player.position.y) * penaltyFactor;
@@ -224,14 +664,10 @@ const gameServer = {
             player.movementPenalty = Math.max(player.movementPenalty - 0.08, 0); // Faster recovery
           }
           
-          // Apply slow effect to normal movement
-          if (slowMultiplier < 1) {
-            const adjustedX = player.position.x + (data.position.x - player.position.x) * slowMultiplier;
-            const adjustedY = player.position.y + (data.position.y - player.position.y) * slowMultiplier;
-            player.position = { x: adjustedX, y: adjustedY };
-          } else {
-            player.position = data.position;
-          }
+          // Apply base speed and slow effect to normal movement
+          const adjustedX = player.position.x + (data.position.x - player.position.x) * slowMultiplier;
+          const adjustedY = player.position.y + (data.position.y - player.position.y) * slowMultiplier;
+          player.position = { x: adjustedX, y: adjustedY };
         }
         
         player.lastActivity = Date.now();
@@ -290,6 +726,14 @@ const gameServer = {
             player.powerUpStartTimes[data.powerUpType] = now;
             
             console.log('Player power-ups after collection:', player.powerUps);
+            
+            // Phase 3: Update round system statistics
+            if (roundState.status === 'active') {
+              const playerStatsData = playerStats.get(socket.id);
+              if (playerStatsData) {
+                playerStatsData.powerUpsCollected++;
+              }
+            }
             
             // Broadcast power-up collection
             io.emit('game:powerup_collected', {
@@ -354,6 +798,9 @@ const gameServer = {
             // Update stats
             player.stats.tags++;
             targetPlayer.stats.timeAsIt = Date.now();
+            
+            // Phase 3: Update round system statistics (tags made tracking removed)
+            // No longer tracking tags made as it's not needed for winner determination
 
             // Broadcast tag event
             io.emit('game:tagged', {
@@ -470,6 +917,11 @@ const gameServer = {
 
           players.delete(socket.id);
           gameStatus = players.size >= 3 ? 'playing' : 'waiting';
+          
+          // Phase 3: Remove player from round system
+          if (roundState.status === 'active') {
+            playerStats.delete(socket.id);
+          }
 
           io.emit('game:player_left', {
             playerId: socket.id,
@@ -503,6 +955,11 @@ const gameServer = {
 
           players.delete(socket.id);
           gameStatus = players.size >= 3 ? 'playing' : 'waiting';
+          
+          // Phase 3: Remove player from round system
+          if (roundState.status === 'active') {
+            playerStats.delete(socket.id);
+          }
 
           io.emit('game:player_left', {
             playerId: socket.id,
@@ -512,6 +969,110 @@ const gameServer = {
 
           console.log(`Player ${socket.id} left. Total players: ${players.size}`);
         }
+      });
+
+      // Handle game restart
+      socket.on('game:restart', () => {
+        console.log('🔄 Game restart requested');
+        
+        // Check if we have enough players
+        if (players.size < 3) {
+          console.log(`❌ Cannot restart game. Need 3 players, have ${players.size}`);
+          io.emit('game:restart_failed', {
+            reason: 'insufficient_players',
+            required: 3,
+            current: players.size,
+            message: `Need 3 players to start a new game. Currently have ${players.size}.`,
+          });
+          return;
+        }
+        
+        // Reset round system
+        roundState = {
+          roundNumber: 1,
+          startTime: Date.now(),
+          endTime: Date.now() + (1 * 60 * 1000),
+          duration: 1 * 60 * 1000,
+          status: 'waiting',
+          winner: null,
+          statistics: [],
+          breakTimeRemaining: 0,
+          totalRounds: GAME_CONFIG.TOTAL_ROUNDS,
+          isFinalRound: false,
+        };
+        
+        // Clear timers
+        if (roundTimer) {
+          clearTimeout(roundTimer);
+          roundTimer = null;
+        }
+        if (breakTimer) {
+          clearTimeout(breakTimer);
+          breakTimer = null;
+        }
+        
+        // Clear player stats
+        playerStats.clear();
+        
+        // Reset game status
+        gameStatus = 'playing';
+        
+        // Start new game
+        startRound();
+        
+        // Broadcast successful restart
+        io.emit('game:restart_success', {
+          message: 'New game started!',
+          roundNumber: 1,
+          totalRounds: GAME_CONFIG.TOTAL_ROUNDS,
+        });
+      });
+
+      // Handle return to lobby
+      socket.on('game:lobby', () => {
+        console.log('🏠 Return to lobby requested');
+        
+        // Reset game state to waiting
+        gameStatus = 'waiting';
+        itPlayerId = null;
+        
+        // Reset round system
+        roundState = {
+          roundNumber: 1,
+          startTime: Date.now(),
+          endTime: Date.now() + (1 * 60 * 1000),
+          duration: 1 * 60 * 1000,
+          status: 'waiting',
+          winner: null,
+          statistics: [],
+          breakTimeRemaining: 0,
+          totalRounds: GAME_CONFIG.TOTAL_ROUNDS,
+          isFinalRound: false,
+        };
+        
+        // Clear timers
+        if (roundTimer) {
+          clearTimeout(roundTimer);
+          roundTimer = null;
+        }
+        if (breakTimer) {
+          clearTimeout(breakTimer);
+          breakTimer = null;
+        }
+        
+        // Clear player stats
+        playerStats.clear();
+        
+        // Broadcast game state change to all clients
+        io.emit('game:state', {
+          players: Array.from(players.values()),
+          powerUps: Array.from(powerUps.values()),
+          itPlayerId: null,
+          gameStatus: 'waiting',
+          timestamp: Date.now(),
+        });
+        
+        console.log('🏠 Game returned to lobby state');
       });
     });
 

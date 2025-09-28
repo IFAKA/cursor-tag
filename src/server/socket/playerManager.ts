@@ -16,6 +16,7 @@ export class PlayerManager {
     '#06B6D4', // Cyan
     '#84CC16', // Lime
   ];
+  private usedColors: Set<string> = new Set();
 
   /**
    * Create a new player
@@ -148,6 +149,13 @@ export class PlayerManager {
   }
 
   /**
+   * Release player color when they leave
+   */
+  releasePlayerColor(color: string): void {
+    this.usedColors.delete(color);
+  }
+
+  /**
    * Get random spawn position
    */
   private getRandomSpawnPosition(): Position {
@@ -158,10 +166,22 @@ export class PlayerManager {
   }
 
   /**
-   * Get random cursor color
+   * Get unique cursor color
    */
   private getRandomColor(): string {
-    return this.CURSOR_COLORS[Math.floor(Math.random() * this.CURSOR_COLORS.length)];
+    // If all colors are used, reset the used colors set
+    if (this.usedColors.size >= this.CURSOR_COLORS.length) {
+      this.usedColors.clear();
+    }
+    
+    // Find an unused color
+    const availableColors = this.CURSOR_COLORS.filter(color => !this.usedColors.has(color));
+    const selectedColor = availableColors[Math.floor(Math.random() * availableColors.length)];
+    
+    // Mark color as used
+    this.usedColors.add(selectedColor);
+    
+    return selectedColor;
   }
 
   /**

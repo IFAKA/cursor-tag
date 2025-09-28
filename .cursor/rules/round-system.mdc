@@ -1,0 +1,341 @@
+# Round System Implementation Rules
+
+## 🎯 ROUND SYSTEM OBJECTIVE
+Implement Time-Based Rounds system for Cursor Tag Game to add structure, excitement, and clear win conditions while preserving all existing Phase 2 functionality.
+
+## ✅ ALLOWED ACTIVITIES
+- Implement round timer system (3-minute rounds)
+- Add player statistics tracking (time as "it", tags made, power-ups collected)
+- Create round end screen with winner display
+- Add auto-start functionality for new rounds
+- Implement warning animations (30s, 10s warnings)
+- Add round-specific audio feedback
+- Create visual countdown effects
+- Implement winner determination logic
+- Add round statistics display
+- Create round state management
+
+## ❌ FORBIDDEN ACTIVITIES
+- **DON'T** modify existing tag mechanics (52px radius)
+- **DON'T** change existing click cooldown (500ms)
+- **DON'T** alter existing AFK detection (10-second timeout)
+- **DON'T** modify existing player scaling (48px players)
+- **DON'T** change existing power-up mechanics
+- **DON'T** remove existing visual feedback
+- **DON'T** impact existing performance optimizations
+- **DON'T** break existing lobby system
+- **DON'T** modify existing socket events structure
+- **DON'T** change existing game state management
+
+## 📁 REQUIRED FILES TO CREATE
+1. `src/types/round.ts` - Round system type definitions
+2. `src/components/Game/RoundTimer.tsx` - Round timer display component
+3. `src/components/Game/RoundEndScreen.tsx` - Round end screen component
+4. `src/hooks/useRoundSystem.ts` - Round system management hook
+5. `src/lib/roundLogic.ts` - Round logic and calculations
+6. `src/server/socket/roundManager.ts` - Server-side round management
+7. `src/lib/audio.ts` - Audio feedback system
+8. `src/components/Game/StatisticsDisplay.tsx` - Player statistics display
+
+## 🎮 CORE FUNCTIONALITY TO IMPLEMENT
+
+### **Round Timer System**
+- **Duration**: 1 minute per round (60,000ms)
+- **Display**: Prominent countdown timer
+- **Warnings**: 30-second and 10-second warnings
+- **Visual**: Color changes (green → yellow → red)
+- **Animation**: Pulsing effect in final 10 seconds
+
+### **Player Statistics Tracking**
+- **Time as "It"**: Track milliseconds spent as "it" player
+- **Tags Made**: Count successful tag attempts
+- **Power-ups Collected**: Count power-ups collected
+- **Join Time**: Track when player joined round
+- **Escape Time**: Track time spent avoiding tags
+
+### **Winner Determination Logic**
+- **Primary**: Player with least time as "it"
+- **Tie Breaker 1**: Player with most tags made
+- **Tie Breaker 2**: Player who joined first
+- **Tie Breaker 3**: Random selection
+
+### **Round End Screen**
+- **Winner Announcement**: Large, prominent winner display
+- **Statistics**: Player rankings and stats
+- **Next Round Countdown**: 10-second auto-start timer
+- **Background**: Semi-transparent overlay
+
+### **Auto-Start System**
+- **Break Duration**: 10 seconds between rounds
+- **Auto-Start**: New round begins automatically
+- **Player Continuity**: Players remain in game
+- **State Reset**: Fresh round with clean statistics
+
+## 🎨 VISUAL REQUIREMENTS
+
+### **Round Timer Display**
+- **Position**: Top center of game area
+- **Size**: Large, prominent (48px+ font)
+- **Colors**: 
+  - Green: 3:00 - 0:30 (normal)
+  - Yellow: 0:30 - 0:10 (warning)
+  - Red: 0:10 - 0:00 (urgent)
+- **Animation**: Smooth color transitions
+- **Pulsing**: Final 10 seconds
+
+### **Warning Animations**
+- **30-Second Warning**: Subtle screen flash
+- **10-Second Warning**: Screen shake + color change
+- **Final Countdown**: Pulsing timer with sound
+
+### **Round End Screen**
+- **Winner Display**: Large winner announcement
+- **Statistics Table**: Player rankings and stats
+- **Next Round Timer**: 10-second countdown
+- **Background**: Semi-transparent overlay
+- **Layout**: Centered, responsive design
+
+## 🎵 AUDIO REQUIREMENTS
+
+### **Round Start Sound**
+- **File**: `public/sounds/round-start.mp3`
+- **Duration**: 2 seconds
+- **Volume**: Medium
+- **Trigger**: Round begins
+
+### **Warning Sounds**
+- **30-Second**: `public/sounds/warning-30s.mp3`
+- **10-Second**: `public/sounds/warning-10s.mp3`
+- **Duration**: 1 second each
+- **Volume**: Medium to High
+
+### **Round End Sound**
+- **File**: `public/sounds/round-end.mp3`
+- **Duration**: 3 seconds
+- **Volume**: High
+- **Trigger**: Round ends
+
+### **New Round Sound**
+- **File**: `public/sounds/new-round.mp3`
+- **Duration**: 2 seconds
+- **Volume**: Medium
+- **Trigger**: New round starts
+
+## 🔧 TECHNICAL IMPLEMENTATION
+
+### **Server-Side Changes**
+- **Round State Management**: Track round status and timing
+- **Player Statistics**: Collect and store round statistics
+- **Round Events**: Broadcast round start, warnings, and end
+- **Auto-Start Logic**: Automatically begin new rounds
+- **Winner Calculation**: Determine round winner
+
+### **Client-Side Changes**
+- **Round Timer UI**: Display countdown and warnings
+- **Round End Screen**: Show winner and statistics
+- **Visual Effects**: Screen shake, color changes, animations
+- **Audio Feedback**: Round sounds and warnings
+- **Statistics Display**: Player rankings and stats
+
+### **Data Structures**
+```typescript
+interface RoundState {
+  roundNumber: number;
+  startTime: number;
+  endTime: number;
+  duration: number; // 3 minutes in milliseconds
+  status: 'waiting' | 'active' | 'ending' | 'finished';
+  winner: string | null;
+  statistics: PlayerRoundStats[];
+}
+
+interface PlayerRoundStats {
+  playerId: string;
+  playerName: string;
+  timeAsIt: number; // milliseconds
+  tagsMade: number;
+  powerUpsCollected: number;
+  joinTime: number;
+  isWinner: boolean;
+}
+```
+
+## 🎯 SUCCESS CRITERIA
+
+### **Functional Requirements**
+- [ ] Rounds last exactly 3 minutes
+- [ ] Winner is correctly determined
+- [ ] New rounds start automatically
+- [ ] All existing gameplay preserved
+- [ ] Statistics are accurate and real-time
+
+### **Visual Requirements**
+- [ ] Round timer is clearly visible
+- [ ] Warning animations are noticeable
+- [ ] Round end screen is informative
+- [ ] Auto-start countdown is clear
+- [ ] Visual effects enhance experience
+
+### **Audio Requirements**
+- [ ] Round start sound plays
+- [ ] Warning sounds are audible
+- [ ] Round end sound is celebratory
+- [ ] Audio doesn't interfere with gameplay
+- [ ] Sound effects are properly timed
+
+### **Performance Requirements**
+- [ ] Round system doesn't impact FPS
+- [ ] Statistics collection is efficient
+- [ ] Visual effects are smooth
+- [ ] Audio playback is seamless
+- [ ] No memory leaks or performance degradation
+
+## 🚫 STRICT BOUNDARIES
+
+### **PRESERVE ALL EXISTING FUNCTIONALITY**
+- **DON'T** modify existing tag mechanics
+- **DON'T** change existing click cooldown
+- **DON'T** alter existing AFK detection
+- **DON'T** modify existing player scaling
+- **DON'T** change existing power-up mechanics
+- **DON'T** remove existing visual feedback
+- **DON'T** impact existing performance
+- **DON'T** break existing lobby system
+- **DON'T** modify existing socket events
+- **DON'T** change existing game state
+
+### **ADDITIVE ONLY APPROACH**
+- **ONLY** add new functionality
+- **ONLY** enhance existing features
+- **ONLY** preserve existing behavior
+- **ONLY** maintain existing performance
+- **ONLY** keep existing user experience
+
+## 🎮 INTEGRATION REQUIREMENTS
+
+### **Game State Integration**
+- **Round State**: Added to existing GameState
+- **Player Statistics**: Extended Player interface
+- **Socket Events**: New round-specific events
+- **UI Components**: New round-specific components
+- **Audio System**: New round-specific sounds
+
+### **Backward Compatibility**
+- **Existing Players**: No impact on current gameplay
+- **Existing Features**: All preserved and enhanced
+- **Existing Performance**: No degradation
+- **Existing UI**: Enhanced with new elements
+- **Existing Audio**: Enhanced with new sounds
+
+## 🔄 DEVELOPMENT WORKFLOW
+
+### **Phase 1: Core Round System**
+1. **Server-Side Round Management**
+   - Round state tracking
+   - Timer management
+   - Player statistics collection
+   - Round events broadcasting
+
+2. **Client-Side Round Display**
+   - Round timer UI
+   - Round status updates
+   - Basic round end screen
+
+### **Phase 2: Visual Polish**
+1. **Round Timer Animations**
+   - Color changes based on time
+   - Pulsing effects
+   - Warning animations
+
+2. **Round End Screen**
+   - Winner announcement
+   - Statistics display
+   - Next round countdown
+
+### **Phase 3: Audio & Effects**
+1. **Audio Feedback**
+   - Round start/end sounds
+   - Warning sounds
+   - Victory sounds
+
+2. **Visual Effects**
+   - Screen shake
+   - Color transitions
+   - Particle effects
+
+## 🎯 TESTING REQUIREMENTS
+
+### **Functional Testing**
+- [ ] Round timing accuracy
+- [ ] Winner determination
+- [ ] Auto-start functionality
+- [ ] Statistics accuracy
+- [ ] Event broadcasting
+
+### **Visual Testing**
+- [ ] Round timer display
+- [ ] Warning animations
+- [ ] Round end screen
+- [ ] Visual effects
+- [ ] Responsive design
+
+### **Audio Testing**
+- [ ] Round start sound
+- [ ] Warning sounds
+- [ ] Round end sound
+- [ ] Audio timing
+- [ ] Volume levels
+
+### **Integration Testing**
+- [ ] Existing gameplay preserved
+- [ ] New features work together
+- [ ] Performance maintained
+- [ ] User experience enhanced
+- [ ] No regressions
+
+## ⚠️ CRITICAL REMINDERS
+
+### **ALWAYS PRESERVE EXISTING FUNCTIONALITY**
+- **DON'T** break existing tag mechanics
+- **DON'T** change existing click cooldown
+- **DON'T** alter existing AFK detection
+- **DON'T** modify existing player scaling
+- **DON'T** change existing power-up mechanics
+- **DON'T** remove existing visual feedback
+- **DON'T** impact existing performance
+- **DON'T** break existing lobby system
+- **DON'T** modify existing socket events
+- **DON'T** change existing game state
+
+### **ADDITIVE ONLY APPROACH**
+- **ONLY** add new functionality
+- **ONLY** enhance existing features
+- **ONLY** preserve existing behavior
+- **ONLY** maintain existing performance
+- **ONLY** keep existing user experience
+
+### **ROUND SYSTEM SUCCESS**
+- **ROUNDS** work exactly as designed
+- **WINNERS** are correctly determined
+- **STATISTICS** are accurate and real-time
+- **AUTO-START** works reliably
+- **VISUAL EFFECTS** enhance experience
+- **AUDIO FEEDBACK** is properly timed
+- **PERFORMANCE** is maintained
+- **EXISTING GAMEPLAY** is preserved
+
+## 🚀 IMPLEMENTATION SUCCESS
+
+The Round System implementation is successful when:
+1. **All existing functionality is preserved**
+2. **Round system works exactly as designed**
+3. **Winner determination is accurate**
+4. **Auto-start functionality is reliable**
+5. **Visual effects enhance the experience**
+6. **Audio feedback is properly timed**
+7. **Performance is maintained**
+8. **User experience is enhanced**
+9. **No regressions are introduced**
+10. **Integration is seamless**
+
+**Remember: This is an ADDITIVE enhancement that preserves all existing Phase 2 functionality while adding exciting new round-based gameplay!**

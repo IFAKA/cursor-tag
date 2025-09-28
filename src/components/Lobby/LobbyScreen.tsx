@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { PlayerList } from './PlayerList';
 import { GameInstructions } from './GameInstructions';
+import { SessionLobby } from './SessionLobby';
 import { useSocket } from '@/hooks/useSocket';
 import { Player } from '@/types/player';
 import { GameStatus } from '@/types/game';
@@ -24,6 +25,8 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({ onGameStart }) => {
   const [playerName, setPlayerName] = useState('');
   const [isJoined, setIsJoined] = useState(false);
   const [canStartGame, setCanStartGame] = useState(false);
+  const [showSessionLobby, setShowSessionLobby] = useState(false);
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!socket) return;
@@ -82,6 +85,32 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({ onGameStart }) => {
     setGameStatus('waiting');
   };
 
+  // Session handling functions
+  const handleCreateSession = (sessionName: string, isPrivate: boolean) => {
+    if (!socket || !playerName.trim()) return;
+    
+    socket.emit('session:create', {
+      playerName: playerName.trim(),
+      sessionName,
+      isPrivate,
+    });
+  };
+
+  const handleJoinSession = (sessionId: string) => {
+    if (!socket || !playerName.trim()) return;
+    
+    socket.emit('session:join', {
+      sessionId,
+      playerName: playerName.trim(),
+    });
+    setCurrentSessionId(sessionId);
+  };
+
+  const handleReturnToMainLobby = () => {
+    setShowSessionLobby(false);
+    setCurrentSessionId(null);
+  };
+
   const handleStartGame = () => {
     if (canStartGame && gameStatus === 'waiting') {
       onGameStart();
@@ -111,6 +140,18 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({ onGameStart }) => {
           </CardContent>
         </Card>
       </div>
+    );
+  }
+
+  // Show session lobby if requested
+  if (showSessionLobby) {
+    return (
+      <SessionLobby
+        onJoinSession={handleJoinSession}
+        onCreateSession={handleCreateSession}
+        onReturnToMainLobby={handleReturnToMainLobby}
+        className="h-screen"
+      />
     );
   }
 
@@ -182,6 +223,20 @@ export const LobbyScreen: React.FC<LobbyScreenProps> = ({ onGameStart }) => {
               </div>
             </div>
           )}
+
+          {/* Session Controls - Always visible */}
+          <div className="space-y-4">
+            <div className="flex justify-center space-x-4">
+              <Button 
+                onClick={() => setShowSessionLobby(true)}
+                variant="outline"
+                size="lg"
+                className="bg-blue-600 hover:bg-blue-700 text-white border-blue-600"
+              >
+                🎮 Browse Games
+              </Button>
+            </div>
+          </div>
 
           {/* Player List */}
           <PlayerList players={players} />

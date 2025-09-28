@@ -44,8 +44,8 @@ export const CursorRenderer: React.FC<CursorRendererProps> = ({
             <div
               className={`w-4 h-4 rounded-full border-2 transition-all duration-300 ${
                 isIt
-                  ? 'bg-red-500 border-red-300 animate-pulse scale-125 shadow-lg shadow-red-500/50'
-                  : 'bg-blue-500 border-blue-300 hover:scale-110'
+                  ? 'border-red-300 animate-pulse scale-125 shadow-lg shadow-red-500/50'
+                  : 'border-blue-300 hover:scale-110'
               } ${
                 hasCooldown ? 'opacity-50' : ''
               }`}

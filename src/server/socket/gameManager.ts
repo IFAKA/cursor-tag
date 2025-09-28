@@ -119,6 +119,9 @@ export class GameManager {
     const player = this.gameState.players.get(socketId);
     if (!player) return;
 
+    // Release player color for reuse
+    this.playerManager.releasePlayerColor(player.color);
+
     // If the "it" player leaves, transfer to random active player
     if (this.gameState.itPlayerId === socketId) {
       this.transferItPlayer();

@@ -14,9 +14,14 @@ import { useSocket } from "@/hooks/useSocket";
 import { useMousePosition } from "@/hooks/useMousePosition";
 import { useTouchPosition } from "@/hooks/useTouchPosition";
 import { usePerformance } from "@/hooks/usePerformance";
+import { useRoundSystem } from "@/hooks/useRoundSystem";
 import { CONSTANTS } from "@/lib/constants";
-import { useAudio } from "@/hooks/useAudio";
 import { useEffects } from "@/hooks/useEffects";
+import { useAudio } from "@/hooks/useAudio";
+import { RoundTimer } from "@/components/Game/RoundTimer";
+import { RoundEndScreen } from "@/components/Game/RoundEndScreen";
+import { StatisticsDisplay } from "@/components/Game/StatisticsDisplay";
+import { GameEndScreen } from "@/components/Game/GameEndScreen";
 
 export const GameContainer: React.FC = () => {
   const {
@@ -40,8 +45,28 @@ export const GameContainer: React.FC = () => {
   const [scaling, setScaling] = useState<any>(null);
 
   // Phase 3 enhancements
-  const { playTagSound, playMissSound, playPowerUpSound } = useAudio();
   const { triggerScreenShake, createExplosion } = useEffects();
+  
+  // Audio system
+  useAudio();
+  
+  // Round system
+  const {
+    roundState,
+    roundTimer,
+    playerStats,
+    warning,
+    isRoundActive,
+    isBreakActive,
+    winner,
+    roundSummary,
+    gameEndData,
+    finalStats,
+    isGameEnd,
+    restartError,
+    onPlayAgain,
+    onReturnToLobby,
+  } = useRoundSystem();
 
   // Only track mouse position after joining the game
   const shouldTrackMouse = hasStarted;
@@ -64,6 +89,11 @@ export const GameContainer: React.FC = () => {
 
   // Detect mobile device
   const isMobile = useCallback(() => {
+    // Check if we're on the client side
+    if (typeof window === 'undefined' || typeof navigator === 'undefined') {
+      return false;
+    }
+    
     return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
            (window.innerWidth <= 768 && window.innerHeight <= 1024);
   }, []);
@@ -299,29 +329,7 @@ export const GameContainer: React.FC = () => {
   };
 
   // Phase 3: Enhanced event handling
-  useEffect(() => {
-    const handleTagEvent = () => {
-      playTagSound();
-    };
-
-    const handleMissEvent = () => {
-      playMissSound();
-    };
-
-    const handlePowerUpEvent = () => {
-      playPowerUpSound();
-    };
-
-    window.addEventListener("game:tagged", handleTagEvent);
-    window.addEventListener("game:miss", handleMissEvent);
-    window.addEventListener("powerup:collected", handlePowerUpEvent);
-
-    return () => {
-      window.removeEventListener("game:tagged", handleTagEvent);
-      window.removeEventListener("game:miss", handleMissEvent);
-      window.removeEventListener("powerup:collected", handlePowerUpEvent);
-    };
-  }, [playTagSound, playMissSound, playPowerUpSound]);
+  // Audio effects are handled by useEffects hook
 
   return (
     <ResponsiveWrapper>
@@ -363,6 +371,28 @@ export const GameContainer: React.FC = () => {
             gameStatus={players.length >= 3 ? "playing" : "waiting"}
             isConnected={isConnected}
           />
+          
+          {/* Round System Components */}
+          {hasStarted && (
+            <>
+              {/* Round Timer / Break Countdown */}
+              <RoundTimer
+                roundState={roundState}
+                roundTimer={roundTimer}
+                warning={warning}
+              />
+              
+              {/* Statistics Display - Only show between rounds */}
+              {(roundState?.status === 'break' || roundState?.status === 'finished') && (
+                <div className="absolute top-4 right-4 z-40">
+                  <StatisticsDisplay
+                    playerStats={playerStats}
+                    currentPlayerId={selfId || undefined}
+                  />
+                </div>
+              )}
+            </>
+          )}
         </div>
 
       {/* AFK Warning with Quick Fade Animation */}
@@ -376,6 +406,28 @@ export const GameContainer: React.FC = () => {
             <p className="text-sm">Move your mouse to stay in the game!</p>
           </div>
         </div>
+      )}
+
+      {/* Round End Screen */}
+      {hasStarted && !isGameEnd && (
+        <RoundEndScreen
+          roundState={roundState}
+          playerStats={playerStats}
+          winner={winner}
+          roundSummary={roundSummary}
+        />
+      )}
+
+      {/* Game End Screen */}
+      {hasStarted && isGameEnd && (
+        <GameEndScreen
+          gameEndData={gameEndData}
+          finalStats={finalStats}
+          restartError={restartError}
+          currentPlayerCount={players.length}
+          onPlayAgain={onPlayAgain}
+          onReturnToLobby={onReturnToLobby}
+        />
       )}
 
       {/* Floating Modal - Responsive for all screen sizes */}
@@ -462,7 +514,7 @@ export const GameContainer: React.FC = () => {
 
                     {/* Mobile Fullscreen Status */}
                     {isMobile() && (
-                      <div className="flex items-center justify-between p-2 sm:p-3 bg-gray-100 dark:bg-gray-700 rounded-lg">
+                      <div className="flex items-center justify-between p-2 sm:p-3 bg-gray-100 dark:bg-gray-700 rounded-lg col-span-1 sm:col-span-2">
                         <div className="flex items-center space-x-2">
                           <svg
                             className="w-3 h-3 sm:w-4 sm:h-4 text-gray-900 dark:text-white"
@@ -657,7 +709,7 @@ export const GameContainer: React.FC = () => {
                         type="text"
                         value={playerName}
                         onChange={handleNameChange}
-                        placeholder="Enter name (8 chars max)"
+                        placeholder="Enter name"
                         className="w-full px-2 sm:px-3 py-1 sm:py-2 text-xs sm:text-sm border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
                         maxLength={8}
                       />

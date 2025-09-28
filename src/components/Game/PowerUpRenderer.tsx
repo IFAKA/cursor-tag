@@ -160,15 +160,16 @@ export const PowerUpRenderer: React.FC<PowerUpRendererProps> = ({
     const x = position.x;
     const y = position.y;
 
-    // Animation properties
+    // Enhanced animation properties
     const time = Date.now() - powerUp.spawnTime;
-    const pulse = Math.sin(time * 0.003) * 0.2 + 0.8; // 0.6 to 1.0
-    const rotation = time * 0.002; // Slow rotation
+    const pulse = Math.sin(time * 0.003) * 0.15 + 0.85; // 0.7 to 1.0 - smoother pulse
+    const rotation = time * 0.003; // Same speed as pulse animation
 
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(pulse, pulse);
-    ctx.rotate(rotation);
+    // Don't rotate the entire power-up, let the internal elements handle their own rotation
+    // ctx.rotate(rotation); // Removed - let internal elements rotate
 
     // Power-up specific rendering
     switch (type) {
@@ -200,46 +201,84 @@ export const PowerUpRenderer: React.FC<PowerUpRendererProps> = ({
   };
 
 
-  // Render invisibility power-up
+  // Render invisibility power-up with new style
   const renderInvisibilityPowerUp = (ctx: CanvasRenderingContext2D, config: any) => {
-    // Outer ring with gradient effect
-    const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 16);
-    gradient.addColorStop(0, config.color);
-    gradient.addColorStop(0.7, config.color);
-    gradient.addColorStop(1, 'rgba(139, 92, 246, 0.3)');
+    const radius = 20;
+    const time = Date.now() * 0.003; // Animation speed
     
-    ctx.beginPath();
-    ctx.arc(0, 0, 16, 0, 2 * Math.PI);
-    ctx.fillStyle = gradient;
-    ctx.fill();
-    
-    // Inner core
-    ctx.beginPath();
-    ctx.arc(0, 0, 8, 0, 2 * Math.PI);
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-    
-    // Subtle inner glow
-    ctx.beginPath();
-    ctx.arc(0, 0, 6, 0, 2 * Math.PI);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-    ctx.fill();
-    
-    // Simple icon - eye symbol for invisibility
+    // 1. Outer pulsing ring with dotted border
+    ctx.save();
     ctx.strokeStyle = config.color;
-    ctx.lineWidth = 2;
-    ctx.lineCap = 'round';
-    
-    // Draw a simple eye shape
+    ctx.lineWidth = 4;
+    ctx.setLineDash([6, 6]); // Dotted pattern
+    ctx.globalAlpha = 0.8 + Math.sin(time * 2) * 0.2; // Pulsing alpha
     ctx.beginPath();
-    ctx.arc(0, 0, 4, 0, Math.PI); // Top half of eye
+    ctx.arc(0, 0, radius, 0, 2 * Math.PI);
     ctx.stroke();
     
-    // Eye pupil
+    // 2. Inner dotted ring
+    ctx.strokeStyle = config.color;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 4]); // Smaller dots
+    ctx.globalAlpha = 0.6 + Math.sin(time * 3) * 0.2;
     ctx.beginPath();
-    ctx.arc(0, 0, 1.5, 0, 2 * Math.PI);
+    ctx.arc(0, 0, radius - 8, 0, 2 * Math.PI);
+    ctx.stroke();
+    
+    // Reset line dash
+    ctx.setLineDash([]);
+    
+    // 3. Rotating triangle with glow effect
+    ctx.save();
+    ctx.rotate(time * 2); // Rotate with animation
+    ctx.shadowColor = config.color;
+    ctx.shadowBlur = 12;
     ctx.fillStyle = config.color;
+    
+    // Main triangle
+    ctx.beginPath();
+    ctx.moveTo(0, -8); // Top point
+    ctx.lineTo(-6, 6); // Bottom left
+    ctx.lineTo(6, 6);  // Bottom right
+    ctx.closePath();
     ctx.fill();
+    
+    // Inner triangle with different color
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.beginPath();
+    ctx.moveTo(0, -5);
+    ctx.lineTo(-4, 3);
+    ctx.lineTo(4, 3);
+    ctx.closePath();
+    ctx.fill();
+    
+    // 4. Center dot
+    ctx.fillStyle = config.color;
+    ctx.beginPath();
+    ctx.arc(0, 0, 2, 0, 2 * Math.PI);
+    ctx.fill();
+    
+    ctx.restore();
+    
+    // 5. Floating particles around the power-up
+    ctx.save();
+    ctx.globalAlpha = 0.7;
+    ctx.fillStyle = config.color;
+    for (let i = 0; i < 6; i++) {
+      const angle = (time * 1.5 + i * Math.PI / 3) % (Math.PI * 2);
+      const distance = 25 + Math.sin(time * 4 + i) * 5;
+      const x = Math.cos(angle) * distance;
+      const y = Math.sin(angle) * distance;
+      const size = 2 + Math.sin(time * 3 + i) * 1;
+      
+      ctx.beginPath();
+      ctx.arc(x, y, size, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+    ctx.restore();
+    
+    ctx.restore();
   };
 
   // Render spawn animation

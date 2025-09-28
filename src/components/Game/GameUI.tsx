@@ -156,33 +156,7 @@ export const GameUI: React.FC<GameUIProps> = ({
         </div>
       )}
 
-      {/* Shame Leaderboard */}
-      {players.length > 0 && (
-        <div className="absolute top-4 right-4 bg-black bg-opacity-30 text-white px-3 py-2 rounded-md text-sm max-w-xs">
-          <div className="font-bold text-xs mb-2 text-white">MORE TAGGED PLAYER</div>
-          <div className="space-y-1">
-            {players
-              .filter(player => player.stats.timesTagged > 0)
-              .sort((a, b) => b.stats.timesTagged - a.stats.timesTagged)
-              .slice(0, 5)
-              .map((player, index) => (
-                <div key={player.id} className="flex items-center justify-between">
-                  <span className="text-xs text-white">
-                    {player.name}
-                  </span>
-                  <span className="text-xs text-white">
-                    {player.stats.timesTagged}
-                  </span>
-                </div>
-              ))}
-            {players.filter(player => player.stats.timesTagged > 0).length === 0 && (
-              <div className="text-xs text-white">
-                No one has been tagged yet
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Removed "MORE TAGGED PLAYER" HUD overlay - no longer needed */}
 
       {/* Active Power-ups Display */}
       {getActivePowerUps().length > 0 && (

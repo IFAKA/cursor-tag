@@ -5,6 +5,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { effectsManager, ParticleEffect } from '@/lib/effects';
+import { audioManager } from '@/lib/audio';
 
 export interface UseEffectsReturn {
   particles: ParticleEffect[];
@@ -58,10 +59,9 @@ export const useEffects = (): UseEffectsReturn => {
   useEffect(() => {
     const handleTagEvent = (event: CustomEvent) => {
       const data = event.detail;
-      if (data.position) {
-        createExplosion(data.position.x, data.position.y, '#ef4444');
-        triggerScreenShake(3, 200);
-      }
+      // Tag event doesn't need position check - just play sound and effects
+      audioManager.playTag();
+      triggerScreenShake(3, 200);
     };
 
     const handleMissEvent = (event: CustomEvent) => {
@@ -69,6 +69,7 @@ export const useEffects = (): UseEffectsReturn => {
       if (data.clickPosition) {
         createExplosion(data.clickPosition.x, data.clickPosition.y, '#f59e0b');
         triggerScreenShake(2, 150);
+        audioManager.playMiss();
       }
     };
 
@@ -77,18 +78,40 @@ export const useEffects = (): UseEffectsReturn => {
       if (data.position) {
         createSparkle(data.position.x, data.position.y, '#8b5cf6');
         triggerScreenShake(1, 100);
+        audioManager.playPowerUp();
       }
+    };
+
+    const handleStunEvent = (event: CustomEvent) => {
+      const data = event.detail;
+      audioManager.playStun();
+    };
+
+    const handleSlowedEvent = (event: CustomEvent) => {
+      const data = event.detail;
+      audioManager.playSlowedDown();
+    };
+
+    const handleJoinEvent = (event: CustomEvent) => {
+      const data = event.detail;
+      audioManager.playJoinGame();
     };
 
     // Listen for custom events
     window.addEventListener('game:tagged', handleTagEvent as EventListener);
     window.addEventListener('game:miss', handleMissEvent as EventListener);
     window.addEventListener('powerup:collected', handlePowerUpEvent as EventListener);
+    window.addEventListener('player-stunned', handleStunEvent as EventListener);
+    window.addEventListener('player-slowed', handleSlowedEvent as EventListener);
+    window.addEventListener('player-joined', handleJoinEvent as EventListener);
 
     return () => {
       window.removeEventListener('game:tagged', handleTagEvent as EventListener);
       window.removeEventListener('game:miss', handleMissEvent as EventListener);
       window.removeEventListener('powerup:collected', handlePowerUpEvent as EventListener);
+      window.removeEventListener('player-stunned', handleStunEvent as EventListener);
+      window.removeEventListener('player-slowed', handleSlowedEvent as EventListener);
+      window.removeEventListener('player-joined', handleJoinEvent as EventListener);
     };
   }, [createExplosion, createSparkle, triggerScreenShake]);
 

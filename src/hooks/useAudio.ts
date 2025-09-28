@@ -1,92 +1,101 @@
 /**
- * Audio hook for Phase 3
- * Visual polish and sound effects
+ * useAudio Hook - Audio system management
+ * Handles round sounds, warnings, and audio feedback
  */
 
-import { useState, useEffect, useCallback } from 'react';
-import { audioManager } from '@/lib/audio';
+import { useEffect, useCallback } from 'react';
+import { useRoundSystem } from './useRoundSystem';
+import { audioManager } from '../lib/audio';
 
-export interface UseAudioReturn {
-  enabled: boolean;
-  volume: number;
-  playTagSound: () => void;
-  playMissSound: () => void;
-  playPowerUpSound: () => void;
-  playBackgroundMusic: () => void;
-  setEnabled: (enabled: boolean) => void;
-  setVolume: (volume: number) => void;
-}
+export const useAudio = () => {
+  const { roundState, warning, winner } = useRoundSystem();
 
-export const useAudio = (): UseAudioReturn => {
-  const [enabled, setEnabledState] = useState(audioManager.isEnabled());
-  const [volume, setVolumeState] = useState(audioManager.getVolume());
+  // Play round start sound
+  useEffect(() => {
+    if (roundState?.status === 'active') {
+      audioManager.playRoundStart();
+    }
+  }, [roundState?.status, roundState?.roundNumber]);
 
-  // Play tag sound
-  const playTagSound = useCallback(() => {
-    audioManager.playTagSound();
-  }, []);
+  // Play warning sounds
+  useEffect(() => {
+    if (warning) {
+      switch (warning.type) {
+        case '30s':
+          audioManager.playWarning30s();
+          break;
+        case '10s':
+          audioManager.playWarning10s();
+          break;
+        case 'final':
+          audioManager.playFinalCountdown();
+          break;
+      }
+    }
+  }, [warning]);
 
-  // Play miss sound
-  const playMissSound = useCallback(() => {
-    audioManager.playMissSound();
-  }, []);
+  // Play round end sound
+  useEffect(() => {
+    if (roundState?.status === 'finished') {
+      audioManager.playRoundEnd();
+    }
+  }, [roundState?.status]);
 
-  // Play power-up sound
-  const playPowerUpSound = useCallback(() => {
-    audioManager.playPowerUpSound();
-  }, []);
+  // Play winner sound
+  useEffect(() => {
+    if (winner) {
+      audioManager.playWinner();
+    }
+  }, [winner]);
 
-  // Play background music
-  const playBackgroundMusic = useCallback(() => {
-    audioManager.playBackgroundMusic();
-  }, []);
+  // Play break start sound
+  useEffect(() => {
+    if (roundState?.status === 'break') {
+      audioManager.playBreakStart();
+    }
+  }, [roundState?.status]);
 
-  // Set audio enabled
-  const setEnabled = useCallback((enabled: boolean) => {
+  // Audio control functions
+  const setAudioEnabled = useCallback((enabled: boolean) => {
     audioManager.setEnabled(enabled);
-    setEnabledState(enabled);
   }, []);
 
-  // Set volume
   const setVolume = useCallback((volume: number) => {
     audioManager.setVolume(volume);
-    setVolumeState(volume);
   }, []);
 
-  // Listen for audio events
-  useEffect(() => {
-    const handleTagEvent = () => {
-      if (enabled) playTagSound();
-    };
+  const playTagSound = useCallback(() => {
+    audioManager.playTag();
+  }, []);
 
-    const handleMissEvent = () => {
-      if (enabled) playMissSound();
-    };
+  const playMissSound = useCallback(() => {
+    audioManager.playMiss();
+  }, []);
 
-    const handlePowerUpEvent = () => {
-      if (enabled) playPowerUpSound();
-    };
+  const playPowerUpSound = useCallback(() => {
+    audioManager.playPowerUp();
+  }, []);
 
-    // Listen for custom events
-    window.addEventListener('game:tagged', handleTagEvent);
-    window.addEventListener('game:miss', handleMissEvent);
-    window.addEventListener('powerup:collected', handlePowerUpEvent);
+  const playStunSound = useCallback(() => {
+    audioManager.playStun();
+  }, []);
 
-    return () => {
-      window.removeEventListener('game:tagged', handleTagEvent);
-      window.removeEventListener('game:miss', handleMissEvent);
-      window.removeEventListener('powerup:collected', handlePowerUpEvent);
-    };
-  }, [enabled, playTagSound, playMissSound, playPowerUpSound]);
+  const playSlowedDownSound = useCallback(() => {
+    audioManager.playSlowedDown();
+  }, []);
+
+  const playJoinGameSound = useCallback(() => {
+    audioManager.playJoinGame();
+  }, []);
 
   return {
-    enabled,
-    volume,
+    setAudioEnabled,
+    setVolume,
     playTagSound,
     playMissSound,
     playPowerUpSound,
-    playBackgroundMusic,
-    setEnabled,
-    setVolume,
+    playStunSound,
+    playSlowedDownSound,
+    playJoinGameSound,
   };
 };

@@ -1,10 +1,12 @@
 /**
  * Core game types and interfaces for the Cursor Tag Game
  * Phase 2: Core game logic, player management, and tag mechanics
+ * Phase 3: Enhanced with Time-Based Rounds system
  */
 
 import { Player } from './player';
 import { PowerUp } from './powerup';
+import { RoundState } from './round';
 
 export interface GameState {
   id: string;
@@ -14,6 +16,7 @@ export interface GameState {
   powerUps: PowerUp[];
   gameStartTime: number;
   lastActivity: number;
+  roundState?: RoundState; // Optional round system state
 }
 
 export type GameStatus = 'waiting' | 'playing' | 'paused' | 'ended';

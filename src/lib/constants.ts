@@ -34,6 +34,19 @@ export const GAME_MECHANICS = {
   SLOW_DURATION_MS: 3000, // 3 seconds
   SLOW_MULTIPLIER: 0.5, // 50% speed
   
+  // Base movement speed (applied to all players)
+  BASE_SPEED_MULTIPLIER: 0.75, // 75% of normal speed for balanced gameplay
+  
+  // Age-appropriate speed options
+  SPEED_OPTIONS: {
+    CHILDREN: 0.85,    // 85% - Engaging for kids (6-12)
+    ADULTS: 0.75,      // 75% - Balanced for adults (13-49)
+    ELDERLY: 0.60,     // 60% - Comfortable for seniors (50+)
+    DISABLED: 0.50,    // 50% - Accessibility option
+    MIN_SPEED: 0.50,   // Minimum allowed speed
+    MAX_SPEED: 0.90,   // Maximum allowed speed
+  },
+  
   // Game area
   GAME_AREA_WIDTH: 1200,
   GAME_AREA_HEIGHT: 800,
