@@ -5,11 +5,12 @@
  */
 
 import { GameContainer } from '@/components/Layout/GameContainer';
+import { ResponsiveWrapper } from '@/components/Layout/ResponsiveWrapper';
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-white dark:bg-gray-900">
+    <ResponsiveWrapper>
       <GameContainer />
-    </main>
+    </ResponsiveWrapper>
   );
 }

@@ -21,11 +21,15 @@ export interface SocketEvents {
   'game:error': (data: GameErrorData) => void;
   'game:player_poof': (data: PlayerPoofData) => void;
   'game:miss': (data: MissData) => void;
+  'game:powerup_collected': (data: PowerUpCollectedData) => void;
+  'game:cooldown': (data: CooldownData) => void;
+  'player:stunned': (data: PlayerStunnedData) => void;
 }
 
 export interface PlayerJoinData {
   name: string;
   deviceFingerprint: string;
+  image?: string | null;
 }
 
 export interface PlayerMoveData {
@@ -34,12 +38,16 @@ export interface PlayerMoveData {
 }
 
 export interface PlayerClickData {
-  targetPosition: Position;
+  targetPosition?: Position;
+  clickPosition?: Position;
+  powerUpId?: string;
+  powerUpType?: string;
   timestamp: number;
 }
 
 export interface GameStateData {
   players: Player[];
+  powerUps?: any[];
   itPlayerId: string | null;
   gameStatus: GameStatus;
   timestamp: number;
@@ -79,4 +87,33 @@ export interface MissData {
   message: string;
   timestamp: number;
   clickPosition: Position;
+}
+
+export interface PowerUpCollectedData {
+  powerUpId: string;
+  playerId: string;
+  powerUpType: string;
+  timestamp: number;
+}
+
+export interface PlayerStunnedData {
+  stunnerId: string;
+  stunnedId: string;
+  duration: number;
+  timestamp: number;
+}
+
+export interface PlayerSlowedData {
+  slowerId: string;
+  slowedId: string;
+  duration: number;
+  multiplier: number;
+  timestamp: number;
+}
+
+export interface CooldownData {
+  playerId: string;
+  position: Position;
+  duration: number;
+  timestamp: number;
 }

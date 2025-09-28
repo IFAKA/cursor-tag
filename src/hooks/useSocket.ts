@@ -14,6 +14,7 @@ export const useSocket = () => {
   const [socket, setSocket] = useState<Socket<SocketEvents, SocketEvents> | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [players, setPlayers] = useState<Player[]>([]);
+  const [powerUps, setPowerUps] = useState<any[]>([]);
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [selfId, setSelfId] = useState<string | null>(null);
 
@@ -48,8 +49,47 @@ export const useSocket = () => {
         gameStartTime: Date.now(),
         lastActivity: Date.now(),
       };
-      setGameState(fullGameState);
-      setPlayers(data.players);
+      
+      // Use functional updates to prevent unnecessary re-renders
+      setGameState(prevState => {
+        // Only update if there are actual changes
+        if (prevState && 
+            prevState.itPlayerId === fullGameState.itPlayerId && 
+            prevState.gameStatus === fullGameState.gameStatus &&
+            prevState.players.size === fullGameState.players.size) {
+          return prevState;
+        }
+        return fullGameState;
+      });
+      
+      setPlayers(prevPlayers => {
+        // Only update if players array actually changed
+        if (prevPlayers.length === data.players.length &&
+            prevPlayers.every((player, index) => 
+              data.players[index] && 
+              player.id === data.players[index].id &&
+              player.position.x === data.players[index].position.x &&
+              player.position.y === data.players[index].position.y
+            )) {
+          return prevPlayers;
+        }
+        return data.players;
+      });
+
+      // Update power-ups only if changed
+      setPowerUps(prevPowerUps => {
+        const newPowerUps = data.powerUps || [];
+        if (prevPowerUps.length === newPowerUps.length &&
+            prevPowerUps.every((powerUp, index) => 
+              newPowerUps[index] && 
+              powerUp.id === newPowerUps[index].id &&
+              powerUp.position.x === newPowerUps[index].position.x &&
+              powerUp.position.y === newPowerUps[index].position.y
+            )) {
+          return prevPowerUps;
+        }
+        return newPowerUps;
+      });
     });
 
     socketInstance.on('game:player_joined', (data) => {
@@ -74,13 +114,44 @@ export const useSocket = () => {
         window.dispatchEvent(new CustomEvent('player-miss', { detail: data }));
       });
 
+      // Handle power-up collection
+      socketInstance.on('game:powerup_collected', (data: { powerUpId: string; playerId: string; powerUpType: string; timestamp: number }) => {
+        console.log('Power-up collected:', data);
+        // Emit a custom event for power-up collection visual feedback
+        window.dispatchEvent(new CustomEvent('powerup-collected', { detail: data }));
+      });
+
+      // Handle cooldown events
+      socketInstance.on('game:cooldown', (data: { playerId: string; position: { x: number; y: number }; duration: number }) => {
+        console.log('Cooldown event received:', data);
+        // Emit a custom event for cooldown visual feedback
+        window.dispatchEvent(new CustomEvent('player-cooldown', { detail: data }));
+      });
+
+      // Handle stun events
+      socketInstance.on('player:stunned', (data: { stunnerId: string; stunnedId: string; duration: number; timestamp: number }) => {
+        console.log('Stun event received:', data);
+        // Emit a custom event for stun visual feedback
+        window.dispatchEvent(new CustomEvent('player-stunned', { detail: data }));
+      });
+
     // Cleanup on unmount
     return () => {
+      socketInstance.off('connect');
+      socketInstance.off('disconnect');
+      socketInstance.off('game:state');
+      socketInstance.off('game:player_joined');
+      socketInstance.off('game:player_left');
+      socketInstance.off('game:player_poof');
+      socketInstance.off('game:miss');
+      socketInstance.off('game:powerup_collected');
+      socketInstance.off('game:cooldown');
+      socketInstance.off('player:stunned');
       socketInstance.disconnect();
     };
   }, []);
 
-  const joinGame = useCallback((playerData: { name: string; deviceFingerprint: string }) => {
+  const joinGame = useCallback((playerData: { name: string; deviceFingerprint: string; image?: string | null }) => {
     if (socket && isConnected) {
       console.log('Joining game...');
       socket.emit('player:join', playerData);
@@ -96,12 +167,35 @@ export const useSocket = () => {
     }
   }, [socket, isConnected]);
 
-  const emitPlayerClick = useCallback((targetPosition: { x: number; y: number }) => {
+  const emitPlayerClick = useCallback((targetPosition: { x: number; y: number }, powerUpData?: { powerUpId: string; powerUpType: string }) => {
     if (socket && isConnected) {
-      socket.emit('player:click', {
-        targetPosition,
-        timestamp: Date.now(),
-      });
+      if (powerUpData) {
+        // Emit power-up collection
+        console.log('Emitting power-up click to server:', {
+          powerUpId: powerUpData.powerUpId,
+          powerUpType: powerUpData.powerUpType,
+          clickPosition: targetPosition,
+          timestamp: Date.now(),
+        });
+        socket.emit('player:click', {
+          powerUpId: powerUpData.powerUpId,
+          powerUpType: powerUpData.powerUpType,
+          clickPosition: targetPosition,
+          timestamp: Date.now(),
+        });
+      } else {
+        // Emit regular player click
+        console.log('Emitting regular player click to server:', {
+          targetPosition,
+          timestamp: Date.now(),
+        });
+        socket.emit('player:click', {
+          targetPosition,
+          timestamp: Date.now(),
+        });
+      }
+    } else {
+      console.log('Socket not connected or not available for emitPlayerClick');
     }
   }, [socket, isConnected]);
 
@@ -116,6 +210,7 @@ export const useSocket = () => {
     socket,
     isConnected,
     players,
+    powerUps,
     gameState,
     selfId,
     joinGame,

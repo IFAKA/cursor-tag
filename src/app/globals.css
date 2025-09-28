@@ -7,6 +7,10 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Phase 3: Import animation and component styles */
+@import '../styles/animations.css';
+@import '../styles/components.css';
+
 @keyframes fade-in {
   from {
     opacity: 0;

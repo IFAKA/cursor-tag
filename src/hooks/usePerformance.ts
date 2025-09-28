@@ -4,6 +4,8 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useUnifiedAnimation } from './useUnifiedAnimation';
+import { CONSTANTS } from '@/lib/constants';
 
 interface PerformanceMetrics {
   fps: number;
@@ -19,7 +21,7 @@ interface PerformanceMetrics {
 
 export const usePerformance = () => {
   const [metrics, setMetrics] = useState<PerformanceMetrics>({ 
-    fps: 0, 
+    fps: 0, // Real FPS calculation
     ping: 0, 
     playersOnline: 0,
     gameTime: 0,
@@ -29,6 +31,9 @@ export const usePerformance = () => {
     averageReactionTime: 0,
     memoryUsage: 0
   });
+  
+  // Unified animation system
+  const { addCallback, removeCallback } = useUnifiedAnimation();
   const frameCountRef = useRef(0);
   const lastTimeRef = useRef(performance.now());
   const gameStartTimeRef = useRef<number | null>(null);
@@ -36,12 +41,12 @@ export const usePerformance = () => {
   const successfulTagsRef = useRef(0);
   const reactionTimesRef = useRef<number[]>([]);
 
-  // FPS calculation
+  // Real FPS calculation using requestAnimationFrame
   const updateFPS = useCallback(() => {
     frameCountRef.current++;
     const currentTime = performance.now();
     
-    if (currentTime - lastTimeRef.current >= 1000) { // Update every second
+    if (currentTime - lastTimeRef.current >= CONSTANTS.PERFORMANCE.FPS_UPDATE_INTERVAL_MS) {
       const fps = Math.round((frameCountRef.current * 1000) / (currentTime - lastTimeRef.current));
       setMetrics(prev => ({ ...prev, fps }));
       frameCountRef.current = 0;
@@ -67,7 +72,7 @@ export const usePerformance = () => {
   // Update game time
   const updateGameTime = useCallback(() => {
     if (gameStartTimeRef.current) {
-      const gameTime = Math.floor((performance.now() - gameStartTimeRef.current) / 1000);
+      const gameTime = Math.floor((performance.now() - gameStartTimeRef.current) / CONSTANTS.PERFORMANCE.FPS_CALCULATION_INTERVAL_MS);
       setMetrics(prev => ({ ...prev, gameTime }));
     }
   }, []);
@@ -78,7 +83,7 @@ export const usePerformance = () => {
     setMetrics(prev => ({ 
       ...prev, 
       tagAttempts: tagAttemptsRef.current,
-      tagAccuracy: tagAttemptsRef.current > 0 ? (successfulTagsRef.current / tagAttemptsRef.current) * 100 : 0
+      tagAccuracy: tagAttemptsRef.current > 0 ? (successfulTagsRef.current / tagAttemptsRef.current) * CONSTANTS.PERFORMANCE.REACTION_TIME_PERCENTAGE : 0
     }));
   }, []);
 
@@ -87,15 +92,15 @@ export const usePerformance = () => {
     successfulTagsRef.current++;
     if (reactionTime) {
       reactionTimesRef.current.push(reactionTime);
-      // Keep only last 10 reaction times for average
-      if (reactionTimesRef.current.length > 10) {
+      // Keep only last N reaction times for average
+      if (reactionTimesRef.current.length > CONSTANTS.PERFORMANCE.MAX_REACTION_TIMES) {
         reactionTimesRef.current.shift();
       }
     }
     setMetrics(prev => ({ 
       ...prev, 
       successfulTags: successfulTagsRef.current,
-      tagAccuracy: tagAttemptsRef.current > 0 ? (successfulTagsRef.current / tagAttemptsRef.current) * 100 : 0,
+      tagAccuracy: tagAttemptsRef.current > 0 ? (successfulTagsRef.current / tagAttemptsRef.current) * CONSTANTS.PERFORMANCE.REACTION_TIME_PERCENTAGE : 0,
       averageReactionTime: reactionTimesRef.current.length > 0 
         ? Math.round(reactionTimesRef.current.reduce((a, b) => a + b, 0) / reactionTimesRef.current.length)
         : 0
@@ -112,21 +117,22 @@ export const usePerformance = () => {
   }, []);
 
 
-  // Start FPS monitoring and game time updates
+  // Unified animation system for FPS monitoring
   useEffect(() => {
-    const animate = () => {
-      updateFPS();
+    const animationId = 'performance-monitor';
+    addCallback(animationId, updateFPS, 0); // Priority 0 for FPS monitoring
+    
+    // Update other metrics every second
+    const interval = setInterval(() => {
       updateGameTime();
       updateMemoryUsage();
-      requestAnimationFrame(animate);
-    };
-    
-    const animationId = requestAnimationFrame(animate);
+    }, CONSTANTS.PERFORMANCE.MEMORY_UPDATE_INTERVAL_MS);
     
     return () => {
-      cancelAnimationFrame(animationId);
+      removeCallback(animationId);
+      clearInterval(interval);
     };
-  }, [updateFPS, updateGameTime, updateMemoryUsage]);
+  }, [addCallback, removeCallback, updateFPS]);
 
   return { 
     metrics, 

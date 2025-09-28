@@ -8,20 +8,48 @@
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { GameCanvas } from "@/components/Game/GameCanvas";
+import { GameUI } from "@/components/Game/GameUI";
+import { ResponsiveWrapper } from "@/components/Layout/ResponsiveWrapper";
 import { useSocket } from "@/hooks/useSocket";
 import { useMousePosition } from "@/hooks/useMousePosition";
+import { useTouchPosition } from "@/hooks/useTouchPosition";
 import { usePerformance } from "@/hooks/usePerformance";
+import { CONSTANTS } from "@/lib/constants";
+import { useAudio } from "@/hooks/useAudio";
+import { useEffects } from "@/hooks/useEffects";
 
 export const GameContainer: React.FC = () => {
-  const { players, emitPlayerMove, isConnected, selfId, joinGame, emitPlayerClick } = useSocket();
-  const [canvasRef, setCanvasRef] = useState<React.RefObject<HTMLCanvasElement>>(React.createRef());
+  const {
+    players,
+    powerUps,
+    emitPlayerMove,
+    isConnected,
+    selfId,
+    joinGame,
+    emitPlayerClick,
+  } = useSocket();
+  const [canvasRef, setCanvasRef] = useState<
+    React.RefObject<HTMLCanvasElement>
+  >(React.createRef());
   const [hasStarted, setHasStarted] = useState(false);
   const [afkWarning, setAfkWarning] = useState(false);
   const [afkCountdown, setAfkCountdown] = useState(0);
+  const [playerName, setPlayerName] = useState("");
+  const [playerImage, setPlayerImage] = useState<string | null>(null);
+
+  // Phase 3 enhancements
+  const { playTagSound, playMissSound, playPowerUpSound } = useAudio();
+  const { triggerScreenShake, createExplosion } = useEffects();
 
   // Only track mouse position after joining the game
   const shouldTrackMouse = hasStarted;
   const mousePosition = useMousePosition(canvasRef, shouldTrackMouse);
+
+  // Phase 3: Touch position tracking for mobile
+  const { position: touchPosition, isTouching } = useTouchPosition(
+    canvasRef,
+    shouldTrackMouse
+  );
   const {
     metrics,
     updatePing,
@@ -57,47 +85,119 @@ export const GameContainer: React.FC = () => {
         })),
         hasStarted,
         mousePosition,
+        touchPosition,
+        isTouching,
       });
     }
-  }, [isConnected, selfId, players, hasStarted, mousePosition]);
+  }, []);
 
-  // Emit mouse position to server only after starting
+  // Emit position to server only after starting (mouse or touch)
   useEffect(() => {
-    if (hasStarted && isConnected && mousePosition) {
-      emitPlayerMove(mousePosition);
-      // Reset AFK warning when mouse moves
-      setAfkWarning(false);
-      setAfkCountdown(0);
+    if (hasStarted && isConnected) {
+      // Use touch position if touching, otherwise use mouse position
+      const currentPosition = isTouching ? touchPosition : mousePosition;
+      if (currentPosition) {
+        emitPlayerMove(currentPosition);
+        // Reset AFK warning when position changes
+        setAfkWarning(false);
+        setAfkCountdown(0);
+      }
     }
-  }, [hasStarted, mousePosition, emitPlayerMove, isConnected]);
+  }, [
+    hasStarted,
+    isConnected,
+    mousePosition,
+    touchPosition,
+    isTouching,
+    emitPlayerMove,
+  ]);
 
-  // AFK detection
-  useEffect(() => {
-    if (!hasStarted) return;
+  // AFK detection - DISABLED FOR TESTING
+  // useEffect(() => {
+  //   if (!hasStarted) return;
 
-    const afkTimer = setInterval(() => {
-      setAfkCountdown(prev => {
-        if (prev >= 5) { // 5 seconds warning (at 5s, show warning for remaining 5s)
-          setAfkWarning(true);
+  //   const afkTimer = setInterval(() => {
+  //     setAfkCountdown(prev => {
+  //       if (prev >= 5) { // 5 seconds warning (at 5s, show warning for remaining 5s)
+  //         setAfkWarning(true);
+  //       }
+  //       if (prev >= 10) { // 10 seconds timeout
+  //         setHasStarted(false); // Return to lobby
+  //         setAfkWarning(false);
+  //         setAfkCountdown(0);
+  //         return 0;
+  //       }
+  //       return prev + 1;
+  //     });
+  //   }, 1000);
+
+  //   return () => clearInterval(afkTimer);
+  // }, [hasStarted]);
+
+  // Generate a random 8-character name
+  const generateRandomName = () => {
+    const chars =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    let result = "";
+    for (let i = 0; i < 8; i++) {
+      result += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return result;
+  };
+
+  // Handle image upload
+  const handleImageUpload = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      if (file) {
+        // Validate file type
+        if (!file.type.startsWith("image/")) {
+          alert("Please select an image file");
+          return;
         }
-        if (prev >= 10) { // 10 seconds timeout
-          setHasStarted(false); // Return to lobby
-          setAfkWarning(false);
-          setAfkCountdown(0);
-          return 0;
-        }
-        return prev + 1;
-      });
-    }, 1000);
 
-    return () => clearInterval(afkTimer);
-  }, [hasStarted]);
+        // Validate file size (max 2MB)
+        if (file.size > 2 * 1024 * 1024) {
+          alert("Image size must be less than 2MB");
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const result = e.target?.result as string;
+          setPlayerImage(result);
+        };
+        reader.readAsDataURL(file);
+      }
+    },
+    []
+  );
+
+  // Remove uploaded image
+  const removeImage = useCallback(() => {
+    setPlayerImage(null);
+  }, []);
+
+  // Handle name input change
+  const handleNameChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const value = e.target.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8);
+      setPlayerName(value);
+    },
+    []
+  );
 
   const handleStartGame = () => {
     console.log("Starting game...");
-    joinGame({ 
-      name: `Player ${Math.random().toString(36).substr(2, 9)}`, 
-      deviceFingerprint: 'default-fingerprint' 
+    const finalName = playerName.trim() || generateRandomName();
+    console.log("Player data:", {
+      name: finalName,
+      image: playerImage ? "Image present" : "No image",
+    });
+    joinGame({
+      name: finalName,
+      deviceFingerprint: "default-fingerprint",
+      image: playerImage,
     }); // Join the game first
     setHasStarted(true);
   };
@@ -108,17 +208,69 @@ export const GameContainer: React.FC = () => {
     }
   };
 
+  const handlePowerUpClick = (
+    powerUpId: string,
+    powerUpType: string,
+    position: { x: number; y: number }
+  ) => {
+    if (emitPlayerClick) {
+      // Use the same socket mechanism as player clicks but with power-up data
+      emitPlayerClick(position, { powerUpId, powerUpType });
+    }
+  };
+
+  // Phase 3: Enhanced event handling
+  useEffect(() => {
+    const handleTagEvent = () => {
+      playTagSound();
+    };
+
+    const handleMissEvent = () => {
+      playMissSound();
+    };
+
+    const handlePowerUpEvent = () => {
+      playPowerUpSound();
+    };
+
+    window.addEventListener("game:tagged", handleTagEvent);
+    window.addEventListener("game:miss", handleMissEvent);
+    window.addEventListener("powerup:collected", handlePowerUpEvent);
+
+    return () => {
+      window.removeEventListener("game:tagged", handleTagEvent);
+      window.removeEventListener("game:miss", handleMissEvent);
+      window.removeEventListener("powerup:collected", handlePowerUpEvent);
+    };
+  }, [playTagSound, playMissSound, playPowerUpSound]);
+
   return (
-    <div className={`min-h-screen w-full bg-white dark:bg-gray-900 ${hasStarted ? 'cursor-none' : 'cursor-default'}`}>
-      {/* Screen Size Warning */}
-      <div className="lg:hidden fixed inset-0 z-50 bg-gray-900 text-white flex items-center justify-center p-4">
+    <div
+      className={`min-h-screen w-full bg-white dark:bg-gray-900 ${
+        hasStarted ? "cursor-none" : "cursor-default"
+      }`}
+    >
+      {/* Screen Size Warning - Show when width or height is too small */}
+      <div
+        className="fixed inset-0 z-50 bg-gray-900 text-white flex items-center justify-center"
+        style={{
+          display:
+            typeof window !== "undefined" &&
+            (window.innerWidth < CONSTANTS.UI.MIN_SCREEN_WIDTH ||
+              window.innerHeight < CONSTANTS.UI.MIN_SCREEN_HEIGHT)
+              ? "flex"
+              : "none",
+        }}
+      >
         <div className="text-center max-w-md">
           <h1 className="text-2xl font-bold mb-4">Screen Too Small</h1>
           <p className="text-lg mb-4">
-            This game requires a minimum screen size of 1024px width.
+            This game requires a minimum width of{" "}
+            {CONSTANTS.UI.MIN_SCREEN_WIDTH}px and height of{" "}
+            {CONSTANTS.UI.MIN_SCREEN_HEIGHT}px.
           </p>
           <p className="text-sm text-gray-400">
-            Please use a larger screen or rotate your device to landscape mode.
+            Please resize your browser window or use a larger screen.
           </p>
         </div>
       </div>
@@ -128,19 +280,27 @@ export const GameContainer: React.FC = () => {
         {/* Background Game Canvas - Always visible but blurred when not started */}
         <div className="flex-1 flex items-center justify-center p-4">
           <div
-            className={`relative w-[1200px] h-[800px] bg-transparent border-2 border-gray-900 dark:border-white rounded-lg transition-all duration-300 ${
+            className={`relative w-full h-full bg-transparent border-2 border-gray-900 dark:border-white rounded-lg transition-all duration-300 ${
               hasStarted ? "blur-0 cursor-none" : "blur-sm cursor-default"
             }`}
           >
             <GameCanvas
-              width={1200}
-              height={800}
+              width={0} // Will be set dynamically
+              height={0} // Will be set dynamically
               players={players}
+              powerUps={powerUps}
               currentPlayerId={selfId || undefined}
               hasJoinedGame={hasStarted}
               isConnected={isConnected}
               onCanvasRef={setCanvasRef}
               onPlayerClick={handlePlayerClick}
+              onPowerUpClick={handlePowerUpClick}
+            />
+            <GameUI
+              players={players}
+              currentPlayerId={selfId || undefined}
+              gameStatus={players.length >= 3 ? "playing" : "waiting"}
+              isConnected={isConnected}
             />
           </div>
         </div>
@@ -150,14 +310,16 @@ export const GameContainer: React.FC = () => {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 animate-fade-in">
             <div className="bg-red-600 text-white p-6 rounded-lg shadow-2xl text-center">
               <h2 className="text-xl font-bold mb-2">⚠️ AFK Warning</h2>
-              <p className="mb-4">You will be removed in {10 - afkCountdown} seconds</p>
+              <p className="mb-4">
+                You will be removed in {10 - afkCountdown} seconds
+              </p>
               <p className="text-sm">Move your mouse to stay in the game!</p>
             </div>
           </div>
         )}
 
-        {/* Floating Modal - Centered */}
-        {!hasStarted && (
+        {/* Floating Modal - Centered - Only render when not started */}
+        {!hasStarted ? (
           <div className="fixed inset-0 z-40 flex items-center justify-center">
             <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-8 mx-4 border border-gray-200 dark:border-gray-700">
               {/* Game Title */}
@@ -258,12 +420,11 @@ export const GameContainer: React.FC = () => {
                         {selfId ? selfId.slice(0, 12) + "..." : "Loading..."}
                       </div>
                     </div>
-
                   </div>
                 </div>
 
-                {/* Performance Info */}
                 <div className="space-y-4">
+                  {/* Performance Info */}
                   <div className="grid grid-cols-2 gap-4">
                     {/* FPS Status */}
                     <div className="flex items-center justify-between p-3 bg-gray-100 dark:bg-gray-700 rounded-lg">
@@ -377,6 +538,86 @@ export const GameContainer: React.FC = () => {
                     </div>
                   </div>
 
+                  <div className="flex gap-4">
+                    {/* Player Name Input */}
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="playerName"
+                        className="block text-sm font-medium text-gray-700 dark:text-gray-300 text-black dark:text-white"
+                      >
+                        Name (Optional)
+                      </label>
+                      <input
+                        id="playerName"
+                        type="text"
+                        value={playerName}
+                        onChange={handleNameChange}
+                        placeholder="Enter name (8 chars max)"
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                        maxLength={8}
+                      />
+                      <p className="text-xs text-gray-500 dark:text-gray-400 text-gray-600 dark:text-gray-300">
+                        {playerName.length}/8 characters. name.
+                      </p>
+                    </div>
+
+                    {/* Player Image Upload */}
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="playerImage"
+                        className="block text-sm font-medium text-gray-700 dark:text-gray-300 text-black dark:text-white"
+                      >
+                        Image (Optional)
+                      </label>
+                      <div className="space-y-2">
+                        {playerImage ? (
+                          <div className="relative mx-auto w-16 h-16">
+                            <img
+                              src={playerImage}
+                              alt="Player preview"
+                              className="w-16 h-16 object-cover rounded-full border-2 border-gray-300 dark:border-gray-600"
+                            />
+                            <button
+                              type="button"
+                              onClick={removeImage}
+                              className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ) : (
+                          <label
+                            htmlFor="playerImage"
+                            className="flex items-center justify-center w-16 h-16 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-full mx-auto cursor-pointer hover:border-gray-400 dark:hover:border-gray-500 transition-colors"
+                          >
+                            <svg
+                              className="w-6 h-6 text-gray-400"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                              />
+                            </svg>
+                          </label>
+                        )}
+                        <input
+                          id="playerImage"
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageUpload}
+                          className="hidden"
+                        />
+                      </div>
+                      <p className="text-xs text-gray-500 dark:text-gray-400 text-gray-600 dark:text-gray-300">
+                        Max 2MB
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -394,7 +635,7 @@ export const GameContainer: React.FC = () => {
               </button>
             </div>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

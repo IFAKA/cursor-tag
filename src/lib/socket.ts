@@ -15,7 +15,14 @@ class SocketClient {
       return this.socket;
     }
 
-    this.socket = io(process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3000', {
+    // Auto-detect server URL based on current location
+    const serverUrl = process.env.NODE_ENV === 'production' 
+      ? '' 
+      : typeof window !== 'undefined' 
+        ? `${window.location.protocol}//${window.location.hostname}:3000`
+        : 'http://localhost:3000';
+    
+    this.socket = io(serverUrl, {
       transports: ['websocket'],
       autoConnect: true,
     });

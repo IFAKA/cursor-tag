@@ -78,16 +78,15 @@ class GameServer {
       color: randomColor,
       lastActivity: Date.now(),
       clickCooldown: 0,
-      powerUps: {
-        clickRadius: false,
-        invisibility: false,
-        shield: false,
-      },
+        powerUps: {
+          invisibility: false,
+        },
       stats: {
         tags: 0,
         escapes: 0,
         timeAsIt: 0,
         powerUpsCollected: 0,
+        timesTagged: 0,
         joinTime: Date.now(),
       },
       deviceFingerprint: 'default',

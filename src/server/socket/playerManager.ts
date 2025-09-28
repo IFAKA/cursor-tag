@@ -169,9 +169,7 @@ export class PlayerManager {
    */
   private createEmptyPowerUpInventory(): PowerUpInventory {
     return {
-      clickRadius: false,
       invisibility: false,
-      shield: false,
     };
   }
 
@@ -184,6 +182,7 @@ export class PlayerManager {
       escapes: 0,
       timeAsIt: 0,
       powerUpsCollected: 0,
+      timesTagged: 0,
       joinTime,
     };
   }

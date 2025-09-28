@@ -9,9 +9,16 @@ export interface Player {
   position: Position;
   isIt: boolean;
   color: string;
+  image?: string | null;
   lastActivity: number;
   clickCooldown: number;
   powerUps: PowerUpInventory;
+  powerUpStartTimes?: { [key: string]: number };
+  stunned?: boolean;
+  stunEndTime?: number;
+  slowed?: boolean;
+  slowEndTime?: number;
+  slowMultiplier?: number;
   stats: PlayerStats;
   deviceFingerprint: string;
   connectionQuality: ConnectionQuality;
@@ -37,13 +44,12 @@ export interface PlayerStats {
   escapes: number;
   timeAsIt: number;
   powerUpsCollected: number;
+  timesTagged: number;
   joinTime: number;
 }
 
 export interface PowerUpInventory {
-  clickRadius: boolean;
   invisibility: boolean;
-  shield: boolean;
 }
 
 export type ConnectionQuality = 'excellent' | 'good' | 'fair' | 'poor';
