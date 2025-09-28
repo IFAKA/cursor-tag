@@ -189,7 +189,7 @@ export const GameContainer: React.FC = () => {
                     <div className="text-xs text-blue-800 dark:text-blue-200 space-y-1">
                       <div>• Move your cursor to navigate</div>
                       <div>• Click on other players to tag them</div>
-                      <div>• Tag distance: 20px radius</div>
+                      <div>• Tag distance: 52px radius</div>
                       <div>• 3+ players needed to start</div>
                     </div>
                   </div>

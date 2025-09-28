@@ -33,7 +33,7 @@ export const GameInstructions: React.FC = () => {
         <div className="space-y-2">
           <h4 className="font-semibold text-sm">📏 Rules</h4>
           <ul className="text-sm text-gray-600 space-y-1">
-            <li>• Tag distance: 20px radius around cursor</li>
+            <li>• Tag distance: 52px radius around cursor</li>
             <li>• Click cooldown: 500ms after being tagged</li>
             <li>• AFK timeout: 30 seconds of inactivity</li>
             <li>• New players automatically become "IT"</li>
