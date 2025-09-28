@@ -15,11 +15,21 @@ export interface Player {
   stats: PlayerStats;
   deviceFingerprint: string;
   connectionQuality: ConnectionQuality;
+  // Movement validation properties
+  movementHistory?: MovementData[];
+  movementPenalty?: number;
+  lastMoveTime?: number;
 }
 
 export interface Position {
   x: number;
   y: number;
+}
+
+export interface MovementData {
+  timestamp: number;
+  position: Position;
+  speed: number;
 }
 
 export interface PlayerStats {
